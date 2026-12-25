@@ -8,6 +8,7 @@ import { audit } from "../lib/audit.js";
 import { sha256 } from "../lib/crypto.js";
 import { forbidden, HttpError, notFound, unauthorized } from "../lib/errors.js";
 import type { OidcMethods } from "./authentication.js";
+import { DEVICE_PREFIX } from "./devices.js";
 import { requireUser } from "./guard.js";
 import {
   acceptInvitation,
@@ -325,6 +326,11 @@ export async function authRoutes(app: TypedApp, deps: AppDeps): Promise<void> {
     "/api/auth/logout",
     { schema: { response: { 200: LogoutResult } } },
     async (req, reply) => {
+      const bearer = req.headers.authorization?.replace(/^Bearer /, "");
+      if (bearer?.startsWith(DEVICE_PREFIX)) {
+        await deleteSession(db, bearer);
+        return { redirectUrl: null };
+      }
       const token = req.cookies[SESSION_COOKIE];
       const ended = token ? await deleteSession(db, token) : null;
       const active = await authentication.active();

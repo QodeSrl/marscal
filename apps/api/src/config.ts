@@ -80,6 +80,11 @@ export interface Config {
         from: string;
       }
     | undefined;
+  /** Keys of the Marscal app at Apple and Google. Without them phones get no notifications. */
+  push?: {
+    apns?: { key: string; keyId: string; teamId: string };
+    fcm?: { projectId: string; clientEmail: string; privateKey: string };
+  };
   google: OAuthApp | undefined;
   microsoft: (OAuthApp & { tenant: string }) | undefined;
   /** Passwordless sign in with a code sent by email; second factors are optional. */
@@ -188,6 +193,41 @@ export function stripeAccountName(env: NodeJS.ProcessEnv, live: boolean) {
   if (name !== undefined && !name.trim())
     throw new Error("MARSCAL_STRIPE_ACCOUNT_NAME cannot be blank");
   return name;
+}
+
+/** Keys come as base64 of the file that Apple or Google gives, so they fit on one line. */
+function pushKeys(env: NodeJS.ProcessEnv): Config["push"] {
+  const decode = (v: string) => Buffer.from(v, "base64").toString("utf8");
+  const keys: NonNullable<Config["push"]> = {};
+  if (env.MARSCAL_APNS_KEY) {
+    const key = decode(env.MARSCAL_APNS_KEY);
+    if (!key.includes("PRIVATE KEY"))
+      throw new Error("MARSCAL_APNS_KEY must be the .p8 file from Apple, base64 encoded");
+    keys.apns = {
+      key,
+      keyId: required(env, "MARSCAL_APNS_KEY_ID"),
+      teamId: required(env, "MARSCAL_APNS_TEAM_ID"),
+    };
+  }
+  if (env.MARSCAL_FCM_SERVICE_ACCOUNT) {
+    let account: Record<string, unknown> = {};
+    try {
+      account = JSON.parse(decode(env.MARSCAL_FCM_SERVICE_ACCOUNT));
+    } catch {
+      // Reported below, without the content.
+    }
+    const { project_id: projectId, client_email: clientEmail, private_key: privateKey } = account;
+    if (
+      typeof projectId !== "string" ||
+      typeof clientEmail !== "string" ||
+      typeof privateKey !== "string"
+    )
+      throw new Error(
+        "MARSCAL_FCM_SERVICE_ACCOUNT must be the service account file from Google, base64 encoded",
+      );
+    keys.fcm = { projectId, clientEmail, privateKey };
+  }
+  return keys.apns || keys.fcm ? keys : undefined;
 }
 
 /** Test and live settings have separate names, so a live key is never picked up by accident. */
@@ -362,6 +402,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       maxBytesPerReport: positiveInt(env.INFRAR_FEEDBACK_LOG_MAX_BYTES),
       retentionSeconds: positiveInt(env.INFRAR_FEEDBACK_LOG_RETENTION_SECONDS),
     },
+    push: pushKeys(env),
     google: oauthApp(env, "GOOGLE"),
     microsoft: microsoft ? { ...microsoft, tenant: env.MICROSOFT_TENANT ?? "common" } : undefined,
     emailLogin: {

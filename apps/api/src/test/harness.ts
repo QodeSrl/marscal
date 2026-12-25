@@ -49,6 +49,7 @@ export interface HarnessOptions {
   calendarClientFactory?: ClientFactory;
   oidcFactory?: OidcFactory;
   appClientFetch?: BuildOptions["appClientFetch"];
+  pushSender?: BuildOptions["pushSender"];
   config?: Partial<Config>;
 }
 
@@ -117,6 +118,7 @@ export async function createHarness(opts: HarnessOptions = {}): Promise<Harness>
     calendarClientFactory: opts.calendarClientFactory,
     oidcFactory: opts.oidcFactory,
     appClientFetch: opts.appClientFetch,
+    pushSender: opts.pushSender,
     notifier: {
       notify: async (q, e) => {
         events.push(e);
@@ -203,7 +205,8 @@ export function client(h: Pick<Harness, "app">, auth?: string) {
   return async (method: Method, url: string, payload?: object) => {
     const headers: Record<string, string> = {};
     const cookies: Record<string, string> = {};
-    if (auth?.startsWith("mcal_")) headers.authorization = `Bearer ${auth}`;
+    if (auth?.startsWith("mcal_") || auth?.startsWith("mdev_"))
+      headers.authorization = `Bearer ${auth}`;
     else if (auth) cookies.marscal_session = auth;
     const res = await h.app.inject({ method, url, payload, headers, cookies });
     // biome-ignore lint/suspicious/noExplicitAny: tests read response bodies ad hoc and assert their shape.
