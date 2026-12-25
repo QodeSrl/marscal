@@ -13,6 +13,7 @@ import {
   joinLink,
   timeRange,
   webLink,
+  weeklyHours,
 } from "./format";
 import { serverAddress } from "./server";
 import { signInAnswer } from "./sign-in-answer";
@@ -83,6 +84,24 @@ describe("bookings", () => {
 });
 
 describe("weekly hours", () => {
+  it("read as one line for each run of equal days", () => {
+    const day = (weekday: number, startMinute = 540, endMinute = 1020) => ({
+      weekday,
+      startMinute,
+      endMinute,
+    });
+    expect(
+      weeklyHours(
+        [1, 2, 3, 4, 5].map((d) => day(d)),
+        24,
+      ),
+    ).toBe("Mon to Fri, 09:00 to 17:00");
+    expect(weeklyHours([day(3), day(1, 840, 1080), day(1, 540, 720), day(5)], 24)).toBe(
+      "Mon, 09:00 to 12:00 and 14:00 to 18:00\nWed, 09:00 to 17:00\nFri, 09:00 to 17:00",
+    );
+    expect(weeklyHours([], 12)).toBe("No hours");
+  });
+
   it("cannot end before they start or overlap", () => {
     const rule = (weekday: number, startMinute: number, endMinute: number) => ({
       weekday,

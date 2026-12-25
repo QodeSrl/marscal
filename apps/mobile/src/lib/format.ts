@@ -62,6 +62,11 @@ const LOCATIONS: Record<string, string> = {
 };
 export const place = (b: Booking) => LOCATIONS[b.location.kind] ?? "Meeting";
 
+export const joinLabel = (b: Booking) =>
+  b.location.kind === "google_meet" || b.location.kind === "microsoft_teams"
+    ? `Join ${place(b)}`
+    : "Join the meeting";
+
 /** Never another scheme: a guest can write part of a booking. */
 export const webLink = (value: string) => (/^https?:\/\/\S+$/i.test(value) ? value : null);
 
@@ -113,4 +118,30 @@ export function hoursProblem(rules: Rule[]): string | null {
       )
         return "Hours on the same day cannot overlap.";
   return null;
+}
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** One line for each run of days with the same hours: "Mon to Fri, 09:00 to 17:00". */
+export function weeklyHours(rules: Rule[], format: Me["timeFormat"]): string {
+  const runs: { first: number; last: number; hours: string }[] = [];
+  DAYS.forEach((_, i) => {
+    const hours = rules
+      .filter((r) => r.weekday === i + 1)
+      .sort((a, b) => a.startMinute - b.startMinute)
+      .map((r) => `${clock(r.startMinute, format)} to ${clock(r.endMinute, format)}`)
+      .join(" and ");
+    const run = runs.at(-1);
+    if (!hours) return;
+    if (run?.hours === hours && run.last === i - 1) run.last = i;
+    else runs.push({ first: i, last: i, hours });
+  });
+  return (
+    runs
+      .map(({ first, last, hours }) => {
+        const days = first === last ? DAYS[first] : `${DAYS[first]} to ${DAYS[last]}`;
+        return `${days}, ${hours}`;
+      })
+      .join("\n") || "No hours"
+  );
 }

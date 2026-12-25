@@ -320,7 +320,6 @@ export function Badge({ label, tone }: { label: string; tone: "warning" | "succe
   return (
     <View
       style={{
-        alignSelf: "flex-start",
         paddingHorizontal: space.s,
         paddingVertical: 3,
         borderRadius: radius.full,

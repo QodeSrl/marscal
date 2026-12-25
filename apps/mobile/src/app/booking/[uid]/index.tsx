@@ -2,7 +2,7 @@ import type { Booking } from "@marscal/contracts";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, RefreshControl, ScrollView, View } from "react-native";
-import { answer, day, guests, joinLink, place, timeRange, webLink } from "@/lib/format";
+import { answer, day, guests, joinLabel, joinLink, place, timeRange, webLink } from "@/lib/format";
 import { useAccount } from "@/lib/session";
 import { useLoad } from "@/lib/use-load";
 import { Badge, Button, Card, ErrorNote, IconButton, Loading, Row, Text } from "@/ui";
@@ -108,7 +108,7 @@ export default function BookingScreen() {
       }
     >
       <ErrorNote error={error ?? failed} />
-      <View style={{ gap: space.s }}>
+      <View style={{ gap: space.s, alignItems: "flex-start" }}>
         <Badge label={status} tone={tone} />
         <Text type="title">{data.eventTypeTitle ?? data.title}</Text>
         <Text type="figure" tone="text2">
@@ -119,7 +119,7 @@ export default function BookingScreen() {
         <Button
           kind="primary"
           icon="video"
-          label={`Join ${place(data)}`}
+          label={joinLabel(data)}
           onPress={() => void Linking.openURL(join)}
         />
       ) : null}

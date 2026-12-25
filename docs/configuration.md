@@ -82,6 +82,22 @@ People who signed in four or more hours ago will need to sign in again.
 | `MARSCAL_AUTO_MIGRATE` | `true` | Applies migrations at startup |
 | `MARSCAL_WEB_DIST`, `MARSCAL_MIGRATIONS_DIR` | set in the image | Built web app and migrations |
 
+## Notifications on phones
+
+The Marscal app for iOS and Android works with any server. Notifications also need the keys of the
+people who publish the app, because Apple and Google deliver them only for its publisher. Without
+these keys the app says that the server cannot send notifications, and nothing goes to Apple or
+Google. A notification holds the title of the event and its time, never the name or address of a
+guest.
+
+| Variable | Meaning |
+|---|---|
+| `MARSCAL_APNS_KEY` | The `.p8` key file from Apple, base64 encoded |
+| `MARSCAL_APNS_KEY_ID`, `MARSCAL_APNS_TEAM_ID` | Identifiers of that key and of the Apple team |
+| `MARSCAL_FCM_SERVICE_ACCOUNT` | The JSON key of a Google service account that may send with Firebase Cloud Messaging, base64 encoded |
+
+Encode a file with `base64 < file | tr -d '\n'`.
+
 ## Feedback widget
 
 The feedback button appears only if a key is set, and sends reports to Infrar. Without a key

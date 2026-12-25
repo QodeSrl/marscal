@@ -1,31 +1,13 @@
-import type { OutOfOffice, Schedule } from "@marscal/contracts";
+import type { OutOfOffice } from "@marscal/contracts";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
-import { awayDays, clock } from "@/lib/format";
+import { awayDays, weeklyHours } from "@/lib/format";
 import { useAccount } from "@/lib/session";
 import { useLoad } from "@/lib/use-load";
 import { Badge, Card, ErrorNote, Icon, IconButton, Loading, Row, Text } from "@/ui";
 import { Section, TabScreen } from "@/ui/screen";
 import { space } from "@/ui/theme";
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-/** "Mon, Tue 9:00 to 17:00", with days that have the same hours together. */
-function summary(schedule: Schedule, format: 12 | 24): string {
-  const groups = new Map<string, string[]>();
-  DAYS.forEach((name, i) => {
-    const hours = schedule.rules
-      .filter((r) => r.weekday === i + 1)
-      .sort((a, b) => a.startMinute - b.startMinute)
-      .map((r) => `${clock(r.startMinute, format)} to ${clock(r.endMinute, format)}`)
-      .join(", ");
-    if (hours) groups.set(hours, [...(groups.get(hours) ?? []), name]);
-  });
-  return (
-    [...groups].map(([hours, days]) => `${days.join(", ")}: ${hours}`).join("\n") || "No hours"
-  );
-}
 
 export default function AvailabilityScreen() {
   const { api, me } = useAccount();
@@ -71,7 +53,7 @@ export default function AvailabilityScreen() {
                   key={schedule.id}
                   first={i === 0}
                   title={schedule.name}
-                  detail={summary(schedule, me.timeFormat)}
+                  detail={weeklyHours(schedule.rules, me.timeFormat)}
                   onPress={() => router.push({ pathname: "/hours", params: { id: schedule.id } })}
                   right={
                     <>

@@ -10,6 +10,8 @@ Marscal is an open source scheduling platform (Apache 2.0), a TypeScript monorep
 - `packages/contracts`: HTTP schemas. Start here when a request or response changes.
 - `apps/api`: Fastify, PostgreSQL, job worker, migrations.
 - `apps/web`: React and Vite. Texts in English, in `src/i18n/en`.
+- `apps/mobile`: the app for iOS and Android, Expo and React Native. Import only types from
+  `@marscal/contracts`. Colours are in `src/ui/theme.ts`.
 - `apps/landing`: static website for marscal.io. English only.
 - `deploy`: Docker Compose package and Helm chart for self-hosting.
 
