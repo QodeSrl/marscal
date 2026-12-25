@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { api } from "../../api";
 import { AppAccess } from "../../components/apps/AppAccess";
 import { AppLogo } from "../../components/apps/AppLogo";
+import { Phones } from "../../components/apps/Phones";
 import "../../components/public/embed-admin.css";
 import "./connected-apps.css";
 import { apiErrorText, useRelative } from "../../components/teams/util";
@@ -337,6 +338,7 @@ export function ConnectedAppsPage() {
             )}
           </>
         )}
+        <Phones />
       </div>
       {editing && (
         <AccessDialog

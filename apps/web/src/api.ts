@@ -33,6 +33,9 @@ import type {
   ConnectedApps,
   ConnectedAppUpdate,
   DeclineProposal,
+  Device,
+  DeviceCode,
+  DeviceCodeRequest,
   EmailLoginResult,
   EmailLoginStart,
   EmailLoginVerify,
@@ -222,6 +225,11 @@ export const api = {
   updateConnectedApp: (id: string, b: ConnectedAppUpdate) =>
     patch<ConnectedApp>(`/api/connected-apps/${id}`, b),
   disconnectApp: (id: string) => del(`/api/connected-apps/${id}`),
+
+  // Phones with the Marscal app
+  deviceCode: (b: DeviceCodeRequest) => post<DeviceCode>("/api/auth/device/code", b),
+  devices: () => get<Device[]>("/api/me/devices"),
+  removeDevice: (id: string) => del(`/api/me/devices/${id}`),
 
   // Teams
   teams: () => get<Team[]>("/api/teams"),
