@@ -1,0 +1,14 @@
+.expo/
+dist/
+expo-env.d.ts
+# Made by `expo prebuild` and `expo run`
+ios/
+android/
+# Keys and the files of Apple and Google
+google-services.json
+GoogleService-Info.plist
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision

@@ -32,13 +32,13 @@ const CODE_SECONDS = 120;
 const DEVICE_DAYS = 30;
 
 /** All that the app needs. A lost phone cannot add a passkey, an API key or an administrator. */
-const ALLOWED: [methods: string, path: RegExp][] = [
+const ALLOWED: [method: string, path: RegExp][] = [
   ["GET", /^\/api\/(me|event-types|schedules|out-of-office|bookings)$/],
   ["GET", /^\/api\/bookings\/:uid$/],
   ["POST", /^\/api\/bookings\/:uid\/(confirm|reject|cancel|request-reschedule)$/],
   ["PUT", /^\/api\/schedules\/:id$/],
   ["POST", /^\/api\/out-of-office$/],
-  ["PUT DELETE", /^\/api\/out-of-office\/:id$/],
+  ["DELETE", /^\/api\/out-of-office\/:id$/],
   ["PUT", /^\/api\/me\/device\/push$/],
   ["GET", /^\/api\/auth\/config$/],
   ["POST", /^\/api\/auth\/logout$/],
@@ -48,9 +48,7 @@ const ALLOWED: [methods: string, path: RegExp][] = [
 export function deviceMayUse(method: string, route: string | undefined): boolean {
   // Fastify answers HEAD with the handler of GET.
   const verb = method === "HEAD" ? "GET" : method;
-  return ALLOWED.some(
-    ([methods, path]) => methods.split(" ").includes(verb) && path.test(route ?? ""),
-  );
+  return ALLOWED.some(([allowed, path]) => allowed === verb && path.test(route ?? ""));
 }
 
 /** Resolves `Authorization: Bearer mdev_...` to its owner, and keeps a phone in use signed in. */
