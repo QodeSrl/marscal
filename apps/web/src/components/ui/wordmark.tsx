@@ -1,0 +1,29 @@
+/** Approved artwork. `size` is the symbol's visual height in pixels. */
+export function Wordmark({ size = 22 }: { size?: number }) {
+  const nameHeight = size * 0.585; // The file keeps a thin margin, so browsers do not clip the letters.
+  return (
+    <span
+      className="wordmark"
+      role="img"
+      aria-label="Marscal"
+      style={{ gap: Math.round(size * 0.42) }}
+    >
+      <img
+        className="wordmark-symbol"
+        src={`/brand/${size <= 32 ? "symbol-small" : "symbol"}.svg?v=20261225`}
+        width={size}
+        height={size}
+        alt=""
+        aria-hidden="true"
+      />
+      <span
+        className="name"
+        aria-hidden="true"
+        style={{
+          height: nameHeight,
+          width: nameHeight * 7.274,
+        }}
+      />
+    </span>
+  );
+}

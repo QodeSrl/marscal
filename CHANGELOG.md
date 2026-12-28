@@ -1,0 +1,33 @@
+# Changelog
+
+Notable changes to Marscal. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor version can
+contain breaking changes.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-28
+
+Marscal starts a new release series based on the code and migrations from
+version [0.6.0](https://github.com/infrarhq/marscal-archive/releases/tag/v0.6.0).
+The [archive](https://github.com/infrarhq/marscal-archive) holds the earlier history and tags.
+
+### Included
+
+- Personal and team booking pages, recurring meetings, group sessions and proposals for new times.
+- Calendar sync with CalDAV, Google Calendar and Microsoft 365.
+- Email reminders, signed webhooks, routing forms, embeds, a REST API and connected apps.
+- Sign in with OIDC or email codes. Use passkeys or an authenticator app as a second factor.
+- Provision members through SCIM.
+- Optional Stripe billing for cloud deployments. With billing configured, administrators can
+  subscribe to Team through Checkout and manage billing in the customer portal. Stripe
+  webhooks keep each organisation's subscription up to date. A new 14 day trial requires a card
+  and converts to a paid subscription unless cancelled. Self hosting requires no Stripe account.
+
+### Upgrading from 0.6.0
+
+Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/marscal-app:0.1.0`.
+Back up your installation first. Keep your database, configuration and keys. The migration
+history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/infrarhq/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
+
+[0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0
