@@ -8,6 +8,8 @@ export interface StripeSettings {
   live: boolean;
   key: string;
   account: string;
+  /** Exact Stripe Dashboard display name when the live account also serves other products. */
+  accountName?: string;
   webhookSecret: string;
   portal: string;
 }
@@ -181,6 +183,13 @@ function oauthApp(env: NodeJS.ProcessEnv, prefix: string): OAuthApp | undefined 
   return clientId && clientSecret ? { clientId, clientSecret } : undefined;
 }
 
+export function stripeAccountName(env: NodeJS.ProcessEnv, live: boolean) {
+  const name = live ? env.MARSCAL_STRIPE_ACCOUNT_NAME : undefined;
+  if (name !== undefined && !name.trim())
+    throw new Error("MARSCAL_STRIPE_ACCOUNT_NAME cannot be blank");
+  return name;
+}
+
 /** Test and live settings have separate names, so a live key is never picked up by accident. */
 function stripeSettings(env: NodeJS.ProcessEnv): StripeSettings | undefined {
   const mode = env.MARSCAL_STRIPE_MODE;
@@ -225,6 +234,7 @@ function stripeSettings(env: NodeJS.ProcessEnv): StripeSettings | undefined {
     live,
     key,
     account,
+    accountName: stripeAccountName(env, live),
     webhookSecret,
     portal,
     checkoutEnabled: flag ? flag === "true" : !live,

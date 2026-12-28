@@ -11,6 +11,31 @@ const base = {
   OIDC_CLIENT_SECRET: "secret",
 };
 
+it("preserves the exact configured Stripe name only in live mode", () => {
+  const live = {
+    ...base,
+    OIDC_ADMIN_GROUPS: "admins",
+    MARSCAL_DEPLOYMENT: "cloud",
+    MARSCAL_CLOUD_ALLOWED_DOMAINS: "example.com",
+    MARSCAL_STRIPE_MODE: "live",
+    MARSCAL_STRIPE_LIVE_KEY: "rk_live_example",
+    MARSCAL_STRIPE_ACCOUNT_ID: "acct_example",
+    MARSCAL_STRIPE_PORTAL_CONFIGURATION: "bpc_example",
+    MARSCAL_STRIPE_WEBHOOK_SECRET: "whsec_example",
+    MARSCAL_STRIPE_ACCOUNT_NAME: "Example  Payments",
+  };
+  expect(loadConfig(live).cloud?.stripe?.accountName).toBe("Example  Payments");
+  expect(() => loadConfig({ ...live, MARSCAL_STRIPE_ACCOUNT_NAME: " " })).toThrow("ACCOUNT_NAME");
+  expect(
+    loadConfig({
+      ...live,
+      MARSCAL_STRIPE_MODE: "sandbox",
+      MARSCAL_STRIPE_SANDBOX_ID: "acct_sandbox",
+      MARSCAL_STRIPE_TEST_KEY: "rk_test_example",
+    }).cloud?.stripe?.accountName,
+  ).toBeUndefined();
+});
+
 describe("browser session limits", () => {
   it("defaults to four hours idle and one day overall", () => {
     expect(loadConfig(base)).toMatchObject({ sessionIdleMinutes: 240, sessionTtlHours: 24 });

@@ -235,8 +235,7 @@ describe.skipIf(!(await databaseAvailable()))("dedicated subscription lifecycle"
       expect((await overview()).teamFeatures).toBe(false);
       fake.invoice.status = "paid";
       fake.line.quantity = 1;
-      const notify = (id: string) =>
-        deliver(id, "invoice.paid", { id: "in_paid", customer: "cus_team" });
+      const notify = (id: string) => deliver(id, "invoice.paid", fake.invoice);
       expect(await notify("evt_mismatch")).toBe(204);
       expect((await overview()).teamFeatures).toBe(false);
       fake.line.quantity = 2;
@@ -283,16 +282,29 @@ describe.skipIf(!(await databaseAvailable()))("dedicated subscription lifecycle"
       fake.sub.status = "past_due";
       const paidUntil = new Date(Date.now() - 3 * 86400000);
       await h.db.query("UPDATE cloud_settings SET stripe_paid_until=$1", [paidUntil]);
-      await deliver("evt_3", "invoice.payment_failed", { customer: "cus_team" });
+      const failed = {
+        ...fake.invoice,
+        id: "in_renewal",
+        status: "open",
+        amount_paid: 0,
+        amount_remaining: fake.invoice.amount_paid,
+      };
+      // Dedicated instances check both identifiers even without a workspace lookup.
+      const previousReads = fake.reads;
+      const other = { ...failed, parent: { subscription_details: { subscription: "sub_other" } } };
+      expect(await deliver("evt_unrelated", "invoice.payment_action_required", other)).toBe(204);
+      expect(fake.reads).toBe(previousReads);
+      expect((await overview()).payments.graceUntil).toBeNull();
+      await deliver("evt_3", "invoice.payment_failed", failed);
       const graceUntil = new Date(paidUntil.getTime() + 7 * 86400000).toISOString();
       expect(await overview()).toMatchObject({
         teamFeatures: true,
         payments: { status: "past_due", graceUntil },
       });
-      await deliver("evt_retry", "invoice.payment_failed", { customer: "cus_team" });
+      await deliver("evt_retry", "invoice.payment_failed", failed);
       expect((await overview()).payments.graceUntil).toBe(graceUntil);
       await h.db.query("UPDATE cloud_settings SET stripe_paid_until=now()-interval '8 days'");
-      await deliver("evt_retry2", "invoice.payment_failed", { customer: "cus_team" });
+      await deliver("evt_retry2", "invoice.payment_failed", failed);
       expect((await overview()).teamFeatures).toBe(false);
       fake.sub.status = "active";
       fake.sub.cancel_at_period_end = true;

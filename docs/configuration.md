@@ -112,4 +112,5 @@ and has no plan limits. `cloud` runs one organisation with the Personal and Team
 | `MARSCAL_STRIPE_CHECKOUT_ENABLED` | Allow new orders and checkout links. Defaults to `false` in live mode and `true` in the sandbox. Setting it to `false` keeps existing subscriptions, webhooks and the customer portal running. Links already issued remain valid until discarded or expired. |
 | `MARSCAL_STRIPE_SANDBOX_ID`, `MARSCAL_STRIPE_TEST_KEY` | Account and key for `sandbox` |
 | `MARSCAL_STRIPE_ACCOUNT_ID`, `MARSCAL_STRIPE_LIVE_KEY` | Account and key for `live` |
+| `MARSCAL_STRIPE_ACCOUNT_NAME` | Optional in `live` mode. Set the exact Stripe Dashboard display name when sharing an account with other products. The API and catalogue check the account ID and this name, including case and spaces. A blank name is invalid. If omitted, or in the sandbox, the display name must contain the word Marscal. |
 | `MARSCAL_STRIPE_WEBHOOK_SECRET`, `MARSCAL_STRIPE_PORTAL_CONFIGURATION` | Webhook signature and customer portal |

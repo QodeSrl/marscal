@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { ANNUAL_CENTS, MONTHLY_CENTS } from "../cloud.js";
+import { stripeAccountName } from "../config.js";
 
 export const productId = "prod_marscal_team";
 const productName = "Marscal Team";
@@ -50,11 +51,12 @@ export function checkPrice(p: Price, plan: (typeof prices)[number], live = false
     throw new Error(`Conflicting price ${plan.key}. Review the catalogue.`);
 }
 
-export function checkAccount(account: Account, expected: string, live: boolean) {
-  if (
-    account.id !== expected ||
-    !/\bmarscal\b/i.test(account.settings?.dashboard?.display_name ?? "")
-  )
+export function checkAccount(account: Account, expected: string, live: boolean, name?: string) {
+  const display = account.settings?.dashboard?.display_name;
+  if (live && name !== undefined) {
+    if (account.id !== expected || !name.trim() || display !== name)
+      throw new Error("Check the configured Stripe account ID and display name");
+  } else if (account.id !== expected || !/\bmarscal\b/i.test(display ?? ""))
     throw new Error("Select the dedicated Marscal Stripe account");
   if (live && account.charges_enabled !== true)
     throw new Error("Enable charges on the Marscal Stripe account before going live");
@@ -106,16 +108,28 @@ export async function stripeCatalog(
       throw new Error(`Stripe returned HTTP ${response.status} for ${path.split("?")[0]}`);
     return (await response.json()) as T;
   }
+  const expectedName = stripeAccountName(env, live);
   const account = await stripe<Account>("account");
-  checkAccount(account, expected, live);
+  checkAccount(account, expected, live, expectedName);
 
-  const products = await stripe<Page<Product>>("products?limit=100");
-  const matches = products.data.filter(
-    (p) => p.id === productId || p.name.toLowerCase() === productName.toLowerCase(),
-  );
-  if (products.has_more || matches.length > 1)
-    throw new Error("Review all existing products in this account.");
-  const product = matches[0];
+  // A later page may contain a conflicting product, even after an exact match.
+  const productQuery = new URLSearchParams({ limit: "100" });
+  const cursors = new Set<string>();
+  let product: Product | undefined;
+  for (;;) {
+    const page = await stripe<Page<Product>>(`products?${productQuery}`);
+    for (const p of page.data) {
+      if (p.id !== productId && p.name.toLowerCase() !== productName.toLowerCase()) continue;
+      if (product) throw new Error("Review all existing products in this account.");
+      product = p;
+    }
+    if (page.has_more === false) break;
+    const cursor = page.data.at(-1)?.id;
+    if (page.has_more !== true || !cursor || cursors.has(cursor))
+      throw new Error("Could not read all products in this account.");
+    cursors.add(cursor);
+    productQuery.set("starting_after", cursor);
+  }
   if (product) checkProduct(product, live);
   const query = new URLSearchParams({ limit: "100" });
   for (const plan of prices) query.append("lookup_keys[]", plan.key);

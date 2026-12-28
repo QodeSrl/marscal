@@ -83,7 +83,7 @@ export class StripeBilling {
       throw new Error("The Stripe key does not match the configured mode");
     const client = injected ?? new Stripe(settings.key, { timeout: 6500, maxNetworkRetries: 0 });
     const account = await request(client.accounts.retrieveCurrent());
-    checkAccount(account, settings.account, live);
+    checkAccount(account, settings.account, live, settings.accountName);
     const [product, catalog, portal, tax, registrations] = await Promise.all([
       request(client.products.retrieve(productId)),
       request(client.prices.list({ lookup_keys: prices.map((p) => p.key), active: true })),
@@ -351,15 +351,31 @@ export class StripeBilling {
   }
 }
 
+// A customer can have invoices for other products. Stripe moved the subscription
+// reference under parent in newer event versions.
+function invoiceBinding(event: Stripe.Event) {
+  const invoice = event.data.object as Stripe.Invoice & {
+    subscription?: string | { id: string } | null;
+  };
+  const customer = objectId(invoice.customer);
+  const current = objectId(invoice.parent?.subscription_details?.subscription);
+  const legacy = objectId(invoice.subscription);
+  if (current && legacy && current !== legacy) return null;
+  const subscription = current ?? legacy;
+  return customer && subscription ? { customer, subscription } : null;
+}
+
 /** The stored identifier that ties a verified event to one organisation. */
 export function eventBinding(event: Stripe.Event) {
-  const obj = event.data.object as { id?: string; customer?: string };
+  const obj = event.data.object as { id?: string };
   if (event.type.startsWith("checkout.session."))
     return obj.id ? ({ kind: "stripe_checkout", id: obj.id } as const) : null;
   if (event.type.startsWith("customer.subscription."))
     return obj.id ? ({ kind: "stripe_subscription", id: obj.id } as const) : null;
-  if (event.type.startsWith("invoice.") && typeof obj.customer === "string")
-    return { kind: "stripe_customer", id: obj.customer } as const;
+  if (event.type.startsWith("invoice.")) {
+    const binding = invoiceBinding(event);
+    return binding ? ({ kind: "stripe_subscription", id: binding.subscription } as const) : null;
+  }
   return null;
 }
 
@@ -367,7 +383,6 @@ export function concernsOrder(event: Stripe.Event, state: CloudState) {
   if (!state.stripe_checkout) return false;
   const obj = event.data.object as {
     id?: string;
-    customer?: string;
     metadata?: Record<string, string>;
   };
   switch (event.type) {
@@ -385,8 +400,14 @@ export function concernsOrder(event: Stripe.Event, state: CloudState) {
     case "invoice.paid":
     case "invoice.payment_failed":
     case "invoice.payment_action_required":
-    case "invoice.finalization_failed":
-      return !!state.stripe_customer && obj.customer === state.stripe_customer;
+    case "invoice.finalization_failed": {
+      const binding = invoiceBinding(event);
+      return (
+        !!binding &&
+        binding.subscription === state.stripe_subscription &&
+        binding.customer === state.stripe_customer
+      );
+    }
     default:
       return false;
   }
