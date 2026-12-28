@@ -33,7 +33,7 @@
     "ical.js": "^2.2.1",
     "ipaddr.js": "2.5.0",
     "luxon": "^3.7.2",
-    "nodemailer": "^10.6.11",
+    "nodemailer": "^11.2.0",
     "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "prom-client": "^15.1.3",

@@ -84,8 +84,8 @@ importers:
         specifier: ^3.7.2
         version: 3.7.2
       nodemailer:
-        specifier: ^10.6.11
-        version: 10.6.11
+        specifier: ^11.2.0
+        version: 11.2.0
       openid-client:
         specifier: ^6.9.1
         version: 6.9.1
@@ -1277,8 +1277,8 @@ packages:
     cpu: [x64, arm64]
     os: [win32]
 
-  nodemailer@10.6.11:
-    resolution: {integrity: sha512-Y5u2wkYQx/PmCG7UdN35eBSbp6SZV4fk59TRmgSWtqDFgoSZyOJI1tbCeCmyTUQGq/tmlS4Wl2an/reKg/g71Q==}
+  nodemailer@11.2.0:
+    resolution: {integrity: sha512-JZ4P/tTPelOob20ST41L/4VxkE8PST2lAgTSPsWds0mzy0tT/k3gT7tQiAYrhT72YHIY5wgx4qGGNM/pQgT6Tg==}
     engines: {node: '>=20.0.0'}
 
   oauth4webapi@3.8.9:
@@ -2658,7 +2658,7 @@ snapshots:
   napi-windows-process-start-time@0.1.0:
     optional: true
 
-  nodemailer@10.6.11: {}
+  nodemailer@11.2.0: {}
 
   oauth4webapi@3.8.9: {}
 
