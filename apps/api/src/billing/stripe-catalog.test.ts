@@ -22,12 +22,24 @@ function catalog(display = "Sandbox di Marscal", live = false) {
   const products: Record<string, unknown>[] = [];
   const prices: Record<string, unknown>[] = [];
   const changes: string[] = [];
+  const cursors: (string | null)[] = [];
   const send: typeof fetch = async (input, init) => {
-    const path = new URL(String(input)).pathname;
+    const { pathname: path, searchParams } = new URL(String(input));
     expect(init?.redirect).toBe("error");
     if (path === "/v1/account") return Response.json(account);
-    if (init?.method === "GET")
-      return Response.json({ data: path === "/v1/products" ? products : prices, has_more: false });
+    if (init?.method === "GET") {
+      if (path === "/v1/prices") return Response.json({ data: prices, has_more: false });
+      expect(path).toBe("/v1/products");
+      expect(searchParams.get("limit")).toBe("100");
+      const cursor = searchParams.get("starting_after");
+      cursors.push(cursor);
+      const start = cursor ? products.findIndex((p) => p.id === cursor) + 1 : 0;
+      if (cursor) expect(start).toBeGreaterThan(0);
+      return Response.json({
+        data: products.slice(start, start + 100),
+        has_more: start + 100 < products.length,
+      });
+    }
     expect(init?.body).toBeInstanceOf(URLSearchParams);
     expect(new Headers(init?.headers).get("Idempotency-Key")).toMatch(/^acct_example-/);
     const data = Object.fromEntries(init?.body as URLSearchParams);
@@ -53,10 +65,10 @@ function catalog(display = "Sandbox di Marscal", live = false) {
     prices.push(result);
     return Response.json(result);
   };
-  return { send, changes, prices, products, account };
+  return { send, changes, prices, products, account, cursors };
 }
 
-it("rejects live credentials, another account and the Infrar catalogue before any write", async () => {
+it("rejects live credentials and another account in the sandbox before any write", async () => {
   const mock = catalog();
   await expect(
     stripeCatalog({ ...env, MARSCAL_STRIPE_TEST_KEY: "sk_live_example" }, true, mock.send),
@@ -64,7 +76,7 @@ it("rejects live credentials, another account and the Infrar catalogue before an
   await expect(
     stripeCatalog({ ...env, MARSCAL_STRIPE_SANDBOX_ID: "acct_elsewhere" }, true, mock.send),
   ).rejects.toThrow("dedicated");
-  const other = catalog("Infrar");
+  const other = catalog("Other service");
   await expect(stripeCatalog(env, true, other.send)).rejects.toThrow("dedicated");
   expect([...mock.changes, ...other.changes]).toHaveLength(0);
 });
@@ -137,4 +149,90 @@ it("checks product ownership and tax code before writes and at startup", async (
   Object.assign(fake.product, products[0]);
   await stripeCatalog(env, false, send);
   await StripeBilling.connect(settings, "http://localhost", sdk);
+});
+
+it("requires the exact configured live display name and account ID at startup and in the catalogue", async () => {
+  const name = "Example Payments";
+  const live = { ...liveEnv, MARSCAL_STRIPE_ACCOUNT_NAME: name };
+  const { send, account, changes } = catalog(name, true);
+  const { fake, sdk } = fixture(true);
+  const config = { ...settings, live: true, key: live.MARSCAL_STRIPE_LIVE_KEY, accountName: name };
+  const connect = () => StripeBilling.connect(config, "https://cloud.example.test", sdk);
+  for (const display of ["Marscal", "Example payments", `${name} `, `${name} Marscal`, ""]) {
+    account.settings.dashboard.display_name = display;
+    fake.accountName = display;
+    for (const apply of [false, true])
+      await expect(stripeCatalog(live, apply, send)).rejects.toThrow("Stripe account");
+    await expect(connect()).rejects.toThrow("Stripe account");
+  }
+  account.settings.dashboard.display_name = name;
+  fake.accountName = name;
+  for (const apply of [false, true]) {
+    await expect(stripeCatalog(liveEnv, apply, send)).rejects.toThrow("Stripe account");
+    await expect(
+      stripeCatalog({ ...live, MARSCAL_STRIPE_ACCOUNT_ID: "acct_other" }, apply, send),
+    ).rejects.toThrow("Stripe account");
+  }
+  await expect(
+    StripeBilling.connect({ ...config, account: "acct_other" }, "https://cloud.example.test", sdk),
+  ).rejects.toThrow("Stripe account");
+  await stripeCatalog(live, false, send);
+  expect(changes).toHaveLength(0);
+  await stripeCatalog(live, true, send);
+  expect(changes).toEqual(["/v1/products", "/v1/prices", "/v1/prices"]);
+  await connect();
+});
+
+it("does not use a blank live name as a fallback or override sandbox selection", async () => {
+  for (const name of ["", "  "]) {
+    const mock = catalog("Marscal", true);
+    await expect(
+      stripeCatalog({ ...liveEnv, MARSCAL_STRIPE_ACCOUNT_NAME: name }, true, mock.send),
+    ).rejects.toThrow("ACCOUNT_NAME");
+    expect(mock.changes).toHaveLength(0);
+  }
+  const sandbox = { ...env, MARSCAL_STRIPE_ACCOUNT_NAME: "Other service" };
+  await stripeCatalog(sandbox, false, catalog().send);
+  await expect(stripeCatalog(sandbox, true, catalog("Other service").send)).rejects.toThrow(
+    "dedicated",
+  );
+});
+
+it("reads every product page before creating or reusing the Team product", async () => {
+  const { send, changes, products, cursors } = catalog("Marscal", true);
+  const others = Array.from({ length: 205 }, (_, i) => ({ id: `prod_other_${i}`, name: "Other" }));
+  products.push(...others);
+  products.push({ id: "prod_unrelated", name: "Marscal Team" });
+  await expect(stripeCatalog(liveEnv, true, send)).rejects.toThrow("product and prices");
+  expect(changes).toHaveLength(0);
+  products.pop();
+  cursors.length = 0;
+  const created = await stripeCatalog(liveEnv, true, send);
+  expect(cursors).toEqual([null, "prod_other_99", "prod_other_199"]);
+  expect(changes).toEqual(["/v1/products", "/v1/prices", "/v1/prices"]);
+  expect(await stripeCatalog(liveEnv, true, send)).toEqual(created);
+  expect(changes).toHaveLength(3);
+  expect(products.slice(0, 205)).toEqual(others);
+  products.unshift({ id: "prod_other_team", name: "MARSCAL TEAM" });
+  for (const apply of [false, true])
+    await expect(stripeCatalog(liveEnv, apply, send)).rejects.toThrow(
+      "Review all existing products",
+    );
+  expect(changes).toHaveLength(3);
+});
+
+it("stops without writes when Stripe repeats or omits the next product cursor", async () => {
+  for (const data of [[], [{ id: "prod_other", name: "Other" }]]) {
+    const { send, changes } = catalog("Marscal", true);
+    let pages = 0;
+    const stuck: typeof fetch = async (input, init) => {
+      if (new URL(String(input)).pathname === "/v1/products" && init?.method === "GET") {
+        if (++pages > 2) throw new Error("Repeated page requested");
+        return Response.json({ data, has_more: true });
+      }
+      return send(input, init);
+    };
+    await expect(stripeCatalog(liveEnv, true, stuck)).rejects.toThrow("product");
+    expect(changes).toHaveLength(0);
+  }
 });

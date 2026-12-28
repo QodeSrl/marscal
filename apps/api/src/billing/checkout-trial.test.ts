@@ -147,7 +147,7 @@ describe.skipIf(!(await databaseAvailable()))("Team trial with a card", () => {
       payments: { status: "trialing", paidUntil: null, graceUntil: null, portalAvailable: true },
     });
     fake.convertTrial();
-    await notify("invoice.paid", { customer: fake.sub.customer });
+    await notify("invoice.paid", fake.invoice);
     expect(await plan()).toMatchObject({
       status: "team",
       canStartTrial: false,
@@ -211,7 +211,7 @@ describe.skipIf(!(await databaseAvailable()))("Team trial with a card", () => {
     await sync();
     fake.sub.status = "past_due";
     fake.invoice.status = "open";
-    await notify("invoice.payment_failed", { customer: fake.sub.customer });
+    await notify("invoice.payment_failed", fake.invoice);
     await sync();
     expect(await plan()).toMatchObject({
       teamFeatures: false,

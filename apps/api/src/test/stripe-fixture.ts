@@ -10,22 +10,21 @@ export const settings = {
   webhookSecret: "whsec_example",
 };
 
-const priceData = prices.map((p) => ({
-  id: `price_${p.interval}`,
-  product: productId,
-  lookup_key: p.key,
-  unit_amount: p.amount,
-  currency: "eur",
-  tax_behavior: "exclusive",
-  billing_scheme: "per_unit",
-  active: true,
-  livemode: false,
-  recurring: { interval: p.interval, interval_count: 1, usage_type: "licensed" },
-}));
-
 // Exercise the real SDK, including request encoding and webhook signature checks.
 // Only the transport is replaced, and no credentials leave the test process.
-export function fixture() {
+export function fixture(live = false) {
+  const priceData = prices.map((p) => ({
+    id: `price_${p.interval}`,
+    product: productId,
+    lookup_key: p.key,
+    unit_amount: p.amount,
+    currency: "eur",
+    tax_behavior: "exclusive",
+    billing_scheme: "per_unit",
+    active: true,
+    livemode: live,
+    recurring: { interval: p.interval, interval_count: 1, usage_type: "licensed" },
+  }));
   const start = Math.floor(Date.now() / 1000);
   const end = start + 30 * 86400;
   const line = {
@@ -43,13 +42,13 @@ export function fixture() {
     automatic_tax: { status: "complete" },
     amount_paid: 2928,
     amount_remaining: 0,
-    livemode: false,
+    livemode: live,
     lines: { data: [line] },
   };
-  const card = { id: "pm_trial", type: "card", customer: "cus_team", livemode: false };
+  const card = { id: "pm_trial", type: "card", customer: "cus_team", livemode: live };
   const sub = {
     id: "sub_team",
-    livemode: false,
+    livemode: live,
     customer: "cus_team",
     status: "active",
     collection_method: "charge_automatically",
@@ -72,7 +71,7 @@ export function fixture() {
   const open = {
     id: "cs_test_session",
     mode: "subscription",
-    livemode: false,
+    livemode: live,
     status: "open",
     client_reference_id: "",
     url: "https://checkout.stripe.com/c/pay/cs_test_session",
@@ -82,10 +81,11 @@ export function fixture() {
     keys: new Set<string>(),
     portals: [] as URLSearchParams[],
     chargesEnabled: true,
+    accountName: live ? "Marscal" : "Sandbox di Marscal",
     product: {
       id: productId,
       name: "Marscal Team",
-      livemode: false,
+      livemode: live,
       active: true,
       metadata: { service: "marscal" },
       tax_code: "txcd_10103001",
@@ -143,7 +143,7 @@ export function fixture() {
         return Response.json({
           id: settings.account,
           charges_enabled: fake.chargesEnabled,
-          settings: { dashboard: { display_name: "Sandbox di Marscal" } },
+          settings: { dashboard: { display_name: fake.accountName } },
         });
       case `/v1/products/${productId}`:
         return Response.json(fake.product);
@@ -151,18 +151,18 @@ export function fixture() {
         return Response.json({ data: priceData, has_more: false });
       case "/v1/tax/settings":
         return Response.json({
-          livemode: false,
+          livemode: live,
           status: "active",
           head_office: { address: { country: "IT" } },
         });
       case "/v1/tax/registrations":
         return Response.json({
-          data: fake.registered ? [{ status: "active", livemode: false, country: "IT" }] : [],
+          data: fake.registered ? [{ status: "active", livemode: live, country: "IT" }] : [],
         });
       case "/v1/billing_portal/configurations/bpc_example":
         return Response.json({
           active: true,
-          livemode: false,
+          livemode: live,
           metadata: { service: "marscal" },
           features: {
             invoice_history: { enabled: true },
@@ -174,7 +174,7 @@ export function fixture() {
       case "/v1/billing_portal/sessions":
         fake.portals.push(body);
         return Response.json({
-          livemode: false,
+          livemode: live,
           customer: "cus_team",
           url: "https://billing.stripe.com/p/session/test",
         });
@@ -217,7 +217,7 @@ export function fixture() {
         throw new Error("Unexpected request");
     }
   };
-  const sdk = new Stripe(settings.key, {
+  const sdk = new Stripe(live ? "rk_live_example" : settings.key, {
     httpClient: Stripe.createFetchHttpClient(send),
     maxNetworkRetries: 0,
   });

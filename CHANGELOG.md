@@ -6,6 +6,17 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
+### Fixed
+
+- Cloud operators who share a live Stripe account with other products can now specify
+  its expected display name. Marscal checks that name and the exact account ID when
+  preparing the catalogue and when the application starts. Existing deployments can
+  leave the name unset to keep the previous checks.
+- Invoice notifications must match both the customer and the subscription. An
+  invoice for another product no longer triggers a billing update for Marscal.
+
 ## [0.1.0] - 2026-12-28
 
 Marscal starts a new release series based on the code and migrations from
@@ -30,4 +41,5 @@ Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/mars
 Back up your installation first. Keep your database, configuration and keys. The migration
 history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/infrarhq/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
 
+[0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
 [0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0

@@ -174,6 +174,9 @@ describe.skipIf(!(await databaseAvailable()))("shared service, billing", () => {
     const period = fake.startTrial();
     // A subscription can be announced first. Its metadata alone selects nobody.
     expect(await deliver("evt_early", "customer.subscription.created", fake.sub)).toBe(204);
+    const earlyReads = fake.reads;
+    expect(await deliver("evt_early_invoice", "invoice.paid", fake.invoice)).toBe(204);
+    expect(fake.reads).toBe(earlyReads);
     expect((await a.plan()).teamFeatures).toBe(false);
     expect(await deliver("evt_other", "checkout.session.completed", { id: "cs_unknown" })).toBe(
       204,
@@ -190,31 +193,60 @@ describe.skipIf(!(await databaseAvailable()))("shared service, billing", () => {
     });
     expect(await b.plan()).toEqual(untouched);
     fake.convertTrial();
-    expect(await deliver("evt_first", "invoice.paid", { customer: "cus_team" })).toBe(204);
+    expect(await deliver("evt_first", "invoice.paid", fake.invoice)).toBe(204);
     expect(await a.plan()).toMatchObject({ status: "team", teamFeatures: true, memberLimit: 2 });
 
     const reads = fake.reads;
     expect(await deliver("evt_done", "checkout.session.completed", done)).toBe(204);
     expect(fake.reads).toBe(reads);
-    expect(await deliver("evt_forged", "invoice.paid", { id: "in_x", customer: "cus_other" })).toBe(
-      204,
-    );
+    // A customer in the same Stripe account can have orders for other products.
+    const before = await a.plan();
+    const other = { id: "in_other", customer: fake.sub.customer, status: "open" };
+    const unrelated = [
+      { ...other, parent: null },
+      { ...other, subscription: "sub_other" },
+      { ...other, parent: { subscription_details: { subscription: { id: "sub_other" } } } },
+      { ...other, parent: fake.invoice.parent, customer: "cus_other" },
+      { ...other, parent: fake.invoice.parent, subscription: "sub_other" },
+    ];
+    for (const [i, invoice] of unrelated.entries()) {
+      expect(await deliver(`evt_unrelated_${i}`, "invoice.payment_failed", invoice)).toBe(204);
+    }
+    expect(fake.reads).toBe(reads);
+    expect(await a.plan()).toEqual(before);
+    expect(
+      (await owner.query("SELECT 1 FROM stripe_events WHERE id LIKE 'evt_unrelated_%'")).rowCount,
+    ).toBe(0);
 
     // The portal opens only for the organisation that has a customer.
     ok(await a.request("POST", "/api/cloud/portal", {}));
     expect((await b.request("POST", "/api/cloud/portal", {})).status).toBe(409);
 
-    // A renewal arrives by customer and moves only this organisation's paid period.
+    // A renewal can carry expanded identifiers, including the customer.
     const item = fake.sub.items.data[0];
     assert(item);
     item.current_period_start = item.current_period_end;
     item.current_period_end += 31 * 86400;
     fake.line.period = { start: item.current_period_start, end: item.current_period_end };
-    const renewal = { id: "in_paid", customer: "cus_team" };
+    const renewal = {
+      ...fake.invoice,
+      customer: { id: fake.sub.customer },
+      parent: {
+        type: "subscription_details",
+        subscription_details: { subscription: { id: fake.sub.id } },
+      },
+    };
     expect(await deliver("evt_renewed", "invoice.paid", renewal, b.cookie)).toBe(204);
     expect((await a.plan()).payments.paidUntil).toBe(
       new Date(item.current_period_end * 1000).toISOString(),
     );
+    // Earlier event versions used a top-level subscription reference.
+    for (const subscription of [fake.sub.id, { id: fake.sub.id }]) {
+      const prior = fake.reads;
+      const invoice = { id: "in_paid", customer: fake.sub.customer, subscription };
+      expect(await deliver(`evt_legacy_${prior}`, "invoice.paid", invoice)).toBe(204);
+      expect(fake.reads).toBe(prior + 1);
+    }
     expect(await b.plan()).toEqual(untouched);
 
     // Metadata naming this order does not attach a stranger's subscription.
@@ -226,9 +258,7 @@ describe.skipIf(!(await databaseAvailable()))("shared service, billing", () => {
     expect(await deliver("evt_end", "customer.subscription.deleted", { id: "sub_team" })).toBe(204);
     expect(await a.plan()).toMatchObject({ teamFeatures: false, memberLimit: 1 });
     // A late success cannot bring the subscription back.
-    expect(await deliver("evt_late", "invoice.paid", { id: "in_paid", customer: "cus_team" })).toBe(
-      204,
-    );
+    expect(await deliver("evt_late", "invoice.paid", fake.invoice)).toBe(204);
     expect((await a.plan()).teamFeatures).toBe(false);
     expect(await b.plan()).toEqual(untouched);
     const { rows } = await owner.query("SELECT DISTINCT workspace_id FROM stripe_events");
