@@ -171,6 +171,7 @@ function ManageView({
   // The brand moment: only right after booking, and only for a confirmed meeting.
   const proposal = active ? b.proposal : null;
   const celebrate = done && view === "booked" && !proposal;
+  const rescheduled = view === "booked" && b.rescheduled;
   const justRequested = done && view === "pending" && !proposal;
   const host = b.hosts[0]?.name ?? t("pp.theHost");
 
@@ -199,7 +200,9 @@ function ManageView({
     ? t("attendees.invitedTitle")
     : proposal
       ? plural(t, "proposals.guest.title", proposal.starts.length)
-      : t(view === "booked" && done ? "pp.title.bookedNew" : `pp.title.${view}`);
+      : rescheduled
+        ? t("pp.title.rescheduled")
+        : t(view === "booked" && done ? "pp.title.bookedNew" : `pp.title.${view}`);
   const changeable = active && b.canChange && !b.attendee.added;
   const notStarted = DateTime.fromISO(b.startAt) > DateTime.now();
   // Changes to people apply to this meeting and, on request, the later ones in the series.
@@ -242,7 +245,9 @@ function ManageView({
   } else if (active && (celebrate || justRequested || (proposal && changeable))) {
     stub = (
       <>
-        {celebrate && <CalendarTiles booking={b} uid={uid} token={token} manageUrl={manageUrl} />}
+        {celebrate && !rescheduled && (
+          <CalendarTiles booking={b} uid={uid} token={token} manageUrl={manageUrl} />
+        )}
         {changeable ? (
           <ChangeLine
             reschedulePath={proposal ? null : reschedulePath}
@@ -318,7 +323,10 @@ function ManageView({
                 ? t("attendees.invitedBy", { name: b.addedByName ?? host, email: b.attendee.email })
                 : proposal
                   ? t(`proposals.guest.text.${view}`, { host })
-                  : t(`pp.text.${view}`, { email: b.attendee.email, host }),
+                  : t(`pp.text.${rescheduled ? "rescheduled" : view}`, {
+                      email: b.attendee.email,
+                      host,
+                    }),
             )}
           </p>
         </header>
@@ -434,7 +442,7 @@ function ManageView({
           </article>
         </div>
 
-        {view === "booked" && !celebrate && (
+        {view === "booked" && !celebrate && !rescheduled && (
           <div className="pp-cal-line">
             <span>{t("pp.calendar.title")}</span>
             <CalendarLinks booking={b} uid={uid} token={token} manageUrl={manageUrl} />

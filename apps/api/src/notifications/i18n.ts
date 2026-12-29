@@ -40,7 +40,8 @@ export const MESSAGES = {
     "{provider} has not created the meeting link yet. Marscal keeps trying and sends it to everyone. You can also add a link yourself in Bookings.",
   rescheduled_subject: "Rescheduled: {title}",
   rescheduled_heading: "The meeting has a new time",
-  rescheduled_body: "The updated invite is attached, so your calendar moves the meeting for you.",
+  rescheduled_body:
+    "The updated invitation is attached. If your calendar still shows the old time, open the invitation to update it.",
   seat_subject: "New attendee: {title}",
   seat_heading: "{attendee} joined the meeting",
   added_subject: "Invitation: {title}",

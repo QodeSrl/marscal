@@ -81,7 +81,7 @@ marscal/
 | `booking_attendees` | One row per guest (several for seated events), with answers and a hashed manage token. Rows with `added_by` are people added later by a host or the guest; they hold no seat. |
 | `booking_proposals` | New times a host offered to the guest, with the answer. At most one is open per booking. |
 | `booking_hosts` | One row per host with a `tstzrange`; `EXCLUDE USING gist (user_id WITH =, period WITH &&) WHERE (active)`. |
-| `booking_references` | Events written into external calendars, for later deletion. |
+| `booking_references` | Provider IDs and URLs for updating and removing calendar events. |
 | `workflows`, `workflow_event_types` | Email automations and the events they apply to. |
 | `webhooks`, `webhook_deliveries` | Subscriptions (secret sealed) and the delivery log. |
 | `routing_forms`, `routing_form_responses` | Forms, routing rules and submissions. |
@@ -164,6 +164,15 @@ link and tell the host; `booking.late_link` keeps trying and sends the link to
 everybody when it exists. Google uses a deterministic event/request ID; Microsoft uses a stable
 transaction ID. Cancellation removes the native calendar event.
 
+When a confirmed meeting moves with the same guest, each continuing host keeps the
+event on their chosen calendar. The booking transaction transfers these references to the
+new booking so the old booking's cleanup job cannot delete them. The organiser keeps
+the room for Google Meet or Teams when the provider and destination stay the same.
+The worker updates that event before composing the invitation. A guest receives the original
+iCalendar UID with a higher sequence. The guest page points to that invitation because
+the Google and Outlook links create separate events. A first confirmation after a pending
+request or a change of guest starts a new invitation and offers the calendar links.
+
 An organiser can request a replacement link for one upcoming, accepted online
 booking with `POST /api/bookings/:uid/meeting-link`. The request names the
 iCalendar sequence the organiser saw. A booking lock serialises requests.
@@ -171,7 +180,7 @@ iCalendar sequence the organiser saw. A booking lock serialises requests.
 provider key and pending calendar reference for each replacement. On success
 the worker promotes the new room, increments the existing invite's sequence,
 and queues calendar sync and individual update emails in one transaction.
-The old room becomes an ordinary reference for sync to remove. A failed
+The old room waits for removal by `calendar.discard_room` under the same change request. A failed
 replacement leaves the booking unchanged and the organiser can try again.
 No reschedule or cancellation workflow runs for a link change.
 
@@ -181,9 +190,10 @@ accepted, upcoming booking that has no reference in an active host's writable
 destination calendar on a connection that syncs. It runs when a destination is
 chosen, a connection is added, refreshed or removed, and every five minutes on
 worker replicas. Bookings with a sync queued, or whose sync failed in the last
-six hours, wait for their own retries. Because an upsert first deletes the
-booking's references, a changed destination moves the event out of the former
-one.
+six hours, wait for their own retries. The worker locks the booking and updates
+existing events by ID on Google and Microsoft or by URL on CalDAV. It removes
+obsolete copies when the destination changes. Missing events are created with
+a stable key for each calendar and job so retries can recover a lost response.
 
 In the same turn `CalendarService.checkConnections` reads the calendar list of every
 account that nobody checked for an hour. New calendars are added; a calendar the account no

@@ -11,6 +11,9 @@ export default {
   "pp.location.other": "Location shared after booking",
 
   "pp.title.bookedNew": "You are booked",
+  "pp.title.rescheduled": "Your meeting has a new time",
+  "pp.text.rescheduled":
+    "Check {email} for the updated invitation. If your calendar still shows the old time, open the invitation to update it.",
   "pp.title.booked": "Your meeting is booked",
   "pp.title.pending": "Request sent",
   "pp.title.cancelled": "This meeting was cancelled",

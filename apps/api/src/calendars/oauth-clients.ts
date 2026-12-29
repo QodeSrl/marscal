@@ -60,7 +60,12 @@ abstract class OAuthCalendarClient implements CalendarClient {
   abstract listCalendars(): Promise<RemoteCalendar[]>;
   abstract busy(calendarIds: string[], range: Interval, zone: string): Promise<Interval[]>;
   abstract events(calendarId: string, range: Interval, zone: string): Promise<RemoteEvent[]>;
-  abstract createEvent(calendarId: string, event: CalendarEvent): Promise<string>;
+  abstract upsertEvent(
+    calendarId: string,
+    event: CalendarEvent,
+    key: string,
+    externalId?: string,
+  ): Promise<string>;
   abstract deleteEvent(calendarId: string, externalId: string): Promise<void>;
 
   private renewal: Promise<string> | undefined;
@@ -93,6 +98,9 @@ abstract class OAuthCalendarClient implements CalendarClient {
       signal: AbortSignal.timeout(15_000),
     });
     if (res.status === 401) throw new CalendarAuthError("The provider rejected the access token");
+    // Both providers return the event on PATCH. A missing response does not prove it is gone.
+    if (res.status === 204 && init.method === "PATCH")
+      throw new CalendarProviderError(204, "The provider did not return the updated event");
     if (res.status === 204 || res.status === 404 || res.status === 410) return undefined as T;
     if (!res.ok)
       throw new CalendarProviderError(
@@ -274,21 +282,40 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
     }));
   }
 
-  async createEvent(calendarId: string, e: CalendarEvent): Promise<string> {
-    const r = await this.api<{ id: string }>(
-      `${GCAL}/calendars/${encodeURIComponent(calendarId)}/events?sendUpdates=none`,
-      {
+  async upsertEvent(calendarId: string, e: CalendarEvent, key: string, externalId?: string) {
+    const base = `${GCAL}/calendars/${encodeURIComponent(calendarId)}/events`;
+    const fields = {
+      summary: e.title,
+      description: e.description,
+      location: e.location,
+      start: { dateTime: e.start.toISOString() },
+      end: { dateTime: e.end.toISOString() },
+    };
+    type Event = { id: string; status?: string };
+    const patch = (id: string) =>
+      this.api<Event | undefined>(`${base}/${encodeURIComponent(id)}?sendUpdates=none`, {
+        method: "PATCH",
+        body: JSON.stringify(fields),
+      });
+    if (externalId) {
+      const current = await patch(externalId);
+      if (current && current.status !== "cancelled") return current.id;
+    }
+    // If the first POST succeeded but its response was lost, retry the same ID.
+    const id = createHash("sha256").update(key).digest("hex");
+    let result: Event | undefined;
+    try {
+      result = await this.api<Event>(`${base}?sendUpdates=none`, {
         method: "POST",
-        body: JSON.stringify({
-          summary: e.title,
-          description: e.description,
-          location: e.location,
-          start: { dateTime: e.start.toISOString() },
-          end: { dateTime: e.end.toISOString() },
-        }),
-      },
-    );
-    return r.id;
+        body: JSON.stringify({ id, ...fields }),
+      });
+    } catch (err) {
+      if (!(err instanceof CalendarProviderError) || err.status !== 409) throw err;
+      result = await patch(id);
+    }
+    if (!result?.id || result.status === "cancelled")
+      throw new Error("Google Calendar did not return the event");
+    return result.id;
   }
 
   async deleteEvent(calendarId: string, externalId: string): Promise<void> {
@@ -300,27 +327,50 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
     );
   }
 
-  async createConference(calendarId: string, e: CalendarEvent, key: string, externalId?: string) {
+  async createConference(
+    calendarId: string,
+    e: CalendarEvent,
+    key: string,
+    externalId?: string,
+    reschedule = false,
+  ) {
     const id = createHash("sha256").update(key).digest("hex");
     const base = `${GCAL}/calendars/${encodeURIComponent(calendarId)}/events`;
     type Conference = {
       id: string;
+      status?: string;
       hangoutLink?: string;
       conferenceData?: { entryPoints?: { entryPointType: string; uri: string }[] };
     };
-    let result: Conference;
-    if (externalId)
-      result = await this.api<Conference>(`${base}/${encodeURIComponent(externalId)}`);
-    else {
+    let result: Conference | undefined;
+    const url = `${base}?sendUpdates=none&conferenceDataVersion=1`;
+    const times = {
+      start: { dateTime: e.start.toISOString() },
+      end: { dateTime: e.end.toISOString() },
+    };
+    if (externalId) {
+      const current = `${base}/${encodeURIComponent(externalId)}`;
+      // A replacement created after a missing event only needs polling on retry.
+      if (reschedule && externalId !== id) {
+        result = await this.api<Conference | undefined>(
+          `${current}?sendUpdates=none&conferenceDataVersion=1`,
+          { method: "PATCH", body: JSON.stringify({ summary: e.title, ...times }) },
+        );
+        if (result?.status === "cancelled") result = undefined;
+      } else {
+        result = await this.api<Conference>(current);
+        if (!result) throw new Error("Google Calendar did not return the conference event");
+      }
+    }
+    if (!result) {
       try {
-        result = await this.api<Conference>(`${base}?sendUpdates=none&conferenceDataVersion=1`, {
+        result = await this.api<Conference>(url, {
           method: "POST",
           body: JSON.stringify({
             id,
             summary: e.title,
             description: e.description,
-            start: { dateTime: e.start.toISOString() },
-            end: { dateTime: e.end.toISOString() },
+            ...times,
             conferenceData: {
               createRequest: { requestId: id, conferenceSolutionKey: { type: "hangoutsMeet" } },
             },
@@ -509,46 +559,73 @@ export class MicrosoftCalendarClient extends OAuthCalendarClient {
       });
   }
 
-  async createEvent(calendarId: string, e: CalendarEvent): Promise<string> {
-    const r = await this.api<{ id: string }>(
+  private schedule(e: CalendarEvent) {
+    return {
+      subject: e.title,
+      start: { dateTime: e.start.toISOString().replace("Z", ""), timeZone: "UTC" },
+      end: { dateTime: e.end.toISOString().replace("Z", ""), timeZone: "UTC" },
+    };
+  }
+
+  async upsertEvent(calendarId: string, e: CalendarEvent, key: string, externalId?: string) {
+    const fields = {
+      ...this.schedule(e),
+      body: { contentType: "text", content: e.description },
+      location: { displayName: e.location },
+    };
+    if (externalId) {
+      const current = await this.api<{ id: string; isCancelled?: boolean } | undefined>(
+        `${GRAPH}/me/events/${encodeURIComponent(externalId)}`,
+        { method: "PATCH", body: JSON.stringify(fields) },
+      );
+      if (current && !current.isCancelled) return current.id;
+    }
+    const result = await this.api<{ id: string }>(
       `${GRAPH}/me/calendars/${encodeURIComponent(calendarId)}/events`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          subject: e.title,
-          body: { contentType: "text", content: e.description },
-          start: { dateTime: e.start.toISOString().replace("Z", ""), timeZone: "UTC" },
-          end: { dateTime: e.end.toISOString().replace("Z", ""), timeZone: "UTC" },
-          location: { displayName: e.location },
-        }),
-      },
+      { method: "POST", body: JSON.stringify({ ...fields, transactionId: key }) },
     );
-    return r.id;
+    if (!result?.id) throw new Error("Microsoft Calendar did not return the event");
+    return result.id;
   }
 
   async deleteEvent(_calendarId: string, externalId: string): Promise<void> {
     await this.api(`${GRAPH}/me/events/${encodeURIComponent(externalId)}`, { method: "DELETE" });
   }
 
-  async createConference(calendarId: string, e: CalendarEvent, key: string, externalId?: string) {
-    type Conference = { id: string; onlineMeeting?: { joinUrl?: string } };
-    const result = externalId
-      ? await this.api<Conference>(`${GRAPH}/me/events/${encodeURIComponent(externalId)}`)
-      : await this.api<Conference>(
-          `${GRAPH}/me/calendars/${encodeURIComponent(calendarId)}/events`,
-          {
-            method: "POST",
-            body: JSON.stringify({
-              subject: e.title,
-              body: { contentType: "text", content: e.description },
-              start: { dateTime: e.start.toISOString().replace("Z", ""), timeZone: "UTC" },
-              end: { dateTime: e.end.toISOString().replace("Z", ""), timeZone: "UTC" },
-              transactionId: key,
-              isOnlineMeeting: true,
-              onlineMeetingProvider: "teamsForBusiness",
-            }),
-          },
-        );
+  async createConference(
+    calendarId: string,
+    e: CalendarEvent,
+    key: string,
+    externalId?: string,
+    reschedule = false,
+  ) {
+    type Conference = { id: string; isCancelled?: boolean; onlineMeeting?: { joinUrl?: string } };
+    let result: Conference | undefined;
+    if (externalId) {
+      // Editing the body would remove the Teams join information.
+      result = await this.api<Conference | undefined>(
+        `${GRAPH}/me/events/${encodeURIComponent(externalId)}`,
+        reschedule ? { method: "PATCH", body: JSON.stringify(this.schedule(e)) } : {},
+      );
+      if (result?.isCancelled) result = undefined;
+      if (!result && !reschedule)
+        throw new Error("Microsoft Calendar did not return the conference event");
+    }
+    if (!result) {
+      result = await this.api<Conference>(
+        `${GRAPH}/me/calendars/${encodeURIComponent(calendarId)}/events`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            ...this.schedule(e),
+            body: { contentType: "text", content: e.description },
+            transactionId: key,
+            isOnlineMeeting: true,
+            onlineMeetingProvider: "teamsForBusiness",
+          }),
+        },
+      );
+    }
     if (!result?.id) throw new Error("Microsoft Calendar did not return the conference event");
     return { externalId: result.id, joinUrl: result.onlineMeeting?.joinUrl ?? null };
   }

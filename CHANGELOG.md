@@ -13,6 +13,13 @@ contain breaking changes.
   the order once before continuing to Stripe. Organisations with Team already
   included cannot start a second subscription.
 
+### Fixed
+
+- Moving a confirmed meeting with the same guest keeps each host's existing event
+  on Google Calendar, Microsoft 365 and CalDAV when the destination stays the same.
+  The organiser keeps the meeting link for Google Meet, Teams and Marscal video.
+  Guests receive an updated invitation and are no longer prompted to add a second copy.
+
 ## [0.1.1] - 2026-12-28
 
 ### Fixed
