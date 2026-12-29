@@ -4,18 +4,24 @@ Notable changes to Marscal. The format follows [Keep a Changelog](https://keepac
 and versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor version can
 contain breaking changes.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-29
 
 ### Added
 
 - The Marscal app for iOS and Android, not in the stores yet: see, accept, reject and cancel
   bookings, propose new times, share booking links, change weekly hours and plan time away. It
-  works with marscal.io and with your own server.
+  works with marscal.io and with your own server, from this version on.
 - Sign in to the app through the browser of the phone, with any sign in method. Connected apps lists
   the phones that are signed in and removes them.
 - Notifications on phones for new, moved and cancelled bookings and for the answers to proposed
   times, when the server has the keys of Apple and Google. They never contain the details of a
   guest.
+
+### Upgrading from 0.2.0
+
+One database migration runs at the start. No setting has to change. Without the keys of the
+publisher of the app, notifications on phones stay off. See
+[Configuration](https://github.com/infrarhq/marscal/blob/v0.3.0/docs/configuration.md#notifications-on-phones).
 
 ## [0.2.0] - 2026-12-29
 
@@ -71,6 +77,7 @@ Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/mars
 Back up your installation first. Keep your database, configuration and keys. The migration
 history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/infrarhq/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
 
+[0.3.0]: https://github.com/infrarhq/marscal/releases/tag/v0.3.0
 [0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
 [0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0
