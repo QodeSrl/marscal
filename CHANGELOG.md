@@ -6,12 +6,17 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Changed
 
 - Eligible Cloud administrators can open the Team upgrade from the dashboard.
   Choose seats and billing frequency together, then review the total and confirm
   the order once before continuing to Stripe. Organisations with Team already
   included cannot start a second subscription.
+- Public booking details now include `rescheduled`. The current user response can include
+  `canUpgradeTeam` so clients can show the upgrade option to eligible administrators.
+- Updated Nodemailer to 11.2.0, Vite to 8.4.6 and Biome to 2.6.12.
 
 ### Fixed
 
@@ -55,5 +60,6 @@ Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/mars
 Back up your installation first. Keep your database, configuration and keys. The migration
 history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/infrarhq/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
 
+[0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
 [0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0
