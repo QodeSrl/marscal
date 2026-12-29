@@ -1,0 +1,107 @@
+.org-plan-current {
+  grid-template-columns: minmax(0, 1fr);
+}
+.upgrade-team {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  padding: var(--space-32);
+  border-radius: var(--radius-overlay);
+  background: var(--inverse);
+  color: var(--on-inverse);
+}
+.upgrade-offer {
+  flex: 1 1 288px;
+  max-width: 430px;
+}
+.upgrade-offer .overline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--on-inverse-muted);
+}
+.upgrade-offer h2 {
+  margin: var(--space-16) 0 var(--space-8);
+  font: var(--type-display-xl);
+  color: inherit;
+  text-wrap: balance;
+}
+.upgrade-offer p,
+.upgrade-action .small {
+  color: var(--on-inverse-muted);
+}
+.upgrade-action {
+  display: grid;
+  gap: var(--space-4);
+  text-align: center;
+}
+.upgrade-action strong {
+  font: var(--type-figure-l);
+}
+.upgrade-action .btn {
+  margin: var(--space-12) 0 var(--space-4);
+}
+.upgrade-interval {
+  display: flex;
+}
+.upgrade-interval button {
+  flex: 1;
+  height: var(--control-button);
+}
+.upgrade-saving {
+  color: var(--success);
+}
+.upgrade-seats,
+.upgrade-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+.upgrade-stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.upgrade-stepper input[type="number"] {
+  width: 68px;
+  appearance: textfield;
+  padding-inline: var(--space-4);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.upgrade-stepper input::-webkit-inner-spin-button,
+.upgrade-stepper input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.upgrade-invalid {
+  color: var(--danger);
+}
+.upgrade-total {
+  border-radius: var(--radius-sm);
+  padding: var(--space-16);
+  background: var(--surface-2);
+}
+.upgrade-total > strong {
+  font: var(--type-figure-m);
+}
+.upgrade-trial {
+  margin-top: var(--space-12);
+}
+@media (max-width: 640px) {
+  .upgrade-team {
+    padding: var(--space-20);
+    gap: var(--space-16);
+  }
+  .upgrade-offer h2 {
+    font: var(--type-display-l);
+  }
+  .upgrade-action {
+    width: 100%;
+    text-align: left;
+  }
+}

@@ -4,6 +4,7 @@ import { requireAdmin } from "../auth/guard.js";
 import {
   ANNUAL_CENTS,
   activeMembers,
+  checkoutAvailable,
   cloudAccess,
   cloudPrice,
   loadCloudState,
@@ -28,10 +29,7 @@ export async function cloudRoutes(app: TypedApp, { db, config }: AppDeps) {
     const seats = await seatsInUse(db, config);
     const quantity = config.cloud?.stripe && orderOpen(state) ? state.stripe_quantity : null;
     const stripe = config.cloud?.stripe;
-    const checkoutEnabled =
-      !!stripe &&
-      (stripe.checkoutEnabled ?? !stripe.live) &&
-      (!state.stripe_account || state.stripe_account === stripe.account);
+    const checkoutEnabled = checkoutAvailable(stripe, state);
     const orderAvailable =
       !!stripe &&
       !!state.stripe_order &&

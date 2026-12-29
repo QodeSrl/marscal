@@ -16,6 +16,7 @@ import {
   type PageWidth,
 } from "./chrome";
 import { Icon, type IconName } from "./icons";
+import { canUpgradeTeam, TEAM_UPGRADE_PATH } from "./TeamUpgrade";
 import {
   Avatar,
   Button,
@@ -290,6 +291,7 @@ export function Shell() {
   // The instance requires two-factor and this account has none: only security settings work.
   const gated = emailAccount && me.security.enrollmentRequired;
   const onSecurity = pathname === SECURITY_PATH;
+  const showUpgrade = canUpgradeTeam(me) && !/^\/app\/(billing|plan)\/?$/.test(pathname);
 
   // Close the mobile menu and go back to the top on navigation.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on route change
@@ -420,10 +422,24 @@ export function Shell() {
     return { main, tools, setup };
   }, [t, pending, me.isAdmin]);
 
+  const upgradePage = useMemo<CommandPage | null>(
+    () =>
+      showUpgrade
+        ? {
+            label: t("nav.upgradeTeam"),
+            to: TEAM_UPGRADE_PATH,
+            icon: "arrowUp",
+            keywords: t("nav.billing"),
+          }
+        : null,
+    [showUpgrade, t],
+  );
+
   // Every page the command menu can open, with the settings sub pages.
   const commandPages = useMemo<CommandPage[]>(
     () => [
       ...[...main, ...tools].map((n) => ({ label: n.label, to: n.to, icon: n.icon })),
+      ...(upgradePage ? [upgradePage] : []),
       { label: t("nav.calendars"), to: "/app/calendars", icon: "calendar" },
       { label: `${t("nav.settings")} · ${t("nav.profile")}`, to: "/app/settings", icon: "user" },
       ...(emailAccount
@@ -457,7 +473,7 @@ export function Shell() {
           }))
         : []),
     ],
-    [main, tools, t, emailAccount, me.isAdmin, me.deployment],
+    [main, tools, t, emailAccount, me.isAdmin, me.deployment, upgradePage],
   );
 
   // Default breadcrumbs, used until a page declares its own with <PageChrome>.
@@ -511,6 +527,15 @@ export function Shell() {
 
   if (gated && !onSecurity) return <Navigate to={SECURITY_PATH} replace />;
 
+  const upgrade = upgradePage && (
+    <Link
+      to={upgradePage.to}
+      className={buttonClass({ variant: "primary", className: "team-upgrade" })}
+    >
+      <Icon name={upgradePage.icon} size={16} />
+      {upgradePage.label}
+    </Link>
+  );
   const bookingPath = publicPath(me.organisationSlug, `/${me.username}`);
   const bookingUrl = `${window.location.origin}${bookingPath}`;
   const shareReason =
@@ -530,6 +555,7 @@ export function Shell() {
           <Link to="/app" className="wordmark-link" aria-label={t("nav.homeLink")}>
             <Wordmark size={22} />
           </Link>
+          {upgrade}
           {!gated &&
             (shareReason ? (
               <IconButton
@@ -604,6 +630,7 @@ export function Shell() {
               <div className="gap" />
               <div className="nav-group">{t("nav.groupTools")}</div>
               <NavItems items={tools} />
+              {upgrade}
               <div className="spacer" />
               <BookingCard path={bookingPath} reason={shareReason} />
               <NavItems items={setup} />

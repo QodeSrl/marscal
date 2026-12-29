@@ -11,6 +11,7 @@ import {
   orderOpen,
   seatsInUse,
   TRIAL_MEMBERS,
+  teamGrantActive,
 } from "../cloud.js";
 import { type Tx, withTx } from "../db/pool.js";
 import { audit } from "../lib/audit.js";
@@ -104,7 +105,9 @@ export async function stripeRoutes(app: TypedApp, { config, db }: AppDeps, injec
             session: state.stripe_checkout,
           };
         }
-        if (state.revision !== revision || billingInterval !== state.billing_interval)
+        if (teamGrantActive(state))
+          throw conflict("team_included", "Team is already included for this organisation");
+        if (state.revision !== revision)
           throw conflict("billing_changed", "Review the updated billing preference");
         if (
           trial &&
@@ -126,8 +129,8 @@ export async function stripeRoutes(app: TypedApp, { config, db }: AppDeps, injec
         await tx.query(
           `UPDATE cloud_settings SET stripe_account=$1, stripe_order=$2, stripe_price=$3,
         stripe_quantity=$4, stripe_checkout_expires=$5, stripe_status='checkout',stripe_checkout=NULL,
-        stripe_trial=$6,stripe_grace_until=NULL,stripe_paid_until=NULL,stripe_subscription=NULL,stripe_cancel_at_end=false,revision=revision+1 WHERE id`,
-          [settings.account, id, price, quantity, expires, trial],
+        stripe_trial=$6,billing_interval=$7,stripe_grace_until=NULL,stripe_paid_until=NULL,stripe_subscription=NULL,stripe_cancel_at_end=false,revision=revision+1 WHERE id`,
+          [settings.account, id, price, quantity, expires, trial, billingInterval],
         );
         await saveOrder(tx, {
           id,

@@ -6,8 +6,7 @@ export default {
   "plan.status.trial": "Team trial",
   "plan.status.team": "Team",
   "plan.status.expired": "Team trial ended",
-  "plan.freePersonal":
-    "Personal is free and takes bookings for one member. Team is priced per user: every active member can accept bookings.",
+  "plan.freePersonal": "One member can accept bookings for free.",
   "plan.expired":
     "Your trial has ended. Existing bookings are kept. New bookings follow the Personal plan limits.",
   "plan.interval": "Preferred Team billing",

@@ -363,8 +363,13 @@ the routes in `apps/api/src/billing` after checking that account, catalogue, tax
 customer portal belong to that mode. Administrators can start or resume one order, discard an
 open session and open the customer portal. The server fixes the price, redirects and customer.
 
-The administrator reviews the seat count and renewal terms and accepts the current terms and
-DPA. Billing offers a downloadable copy. New trials require a card in Stripe Checkout. An
+The dashboard shows an upgrade shortcut when the administrator can start a new order.
+Billing checks availability again before opening the dialog. An active Team grant blocks a
+new order. Seat count and billing interval stay local until the administrator chooses a trial
+or a paid start, reviews the total and confirms the business order, authority, renewal, terms
+and DPA together. Checkout records the interval with the order under the revision check.
+Resuming keeps the original choices and requires confirmation again.
+Billing offers a downloadable copy. New trials require a card in Stripe Checkout. An
 eligible workspace can try up to 25 seats for 14 days. The verified trial subscription sets
 the end date. Unless cancelled in the portal, Stripe charges the first period automatically.
 Earlier trials without a card expire as before. A failed renewal has a seven day grace period

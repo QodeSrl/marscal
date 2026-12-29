@@ -212,6 +212,7 @@ export default {
   "nav.company": "Company profile",
   "nav.members": "Members",
   "nav.billing": "Billing",
+  "nav.upgradeTeam": "Upgrade to Team",
   "nav.authentication": "Authentication",
   "nav.advanced": "Advanced",
 

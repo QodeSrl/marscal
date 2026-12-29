@@ -1,5 +1,5 @@
 import type { BillingInterval, PaymentStatus } from "@marscal/contracts";
-import type { Config } from "./config.js";
+import type { Config, StripeSettings } from "./config.js";
 import type { Queryable } from "./db/pool.js";
 import { RetryLater } from "./jobs/queue.js";
 import { HttpError } from "./lib/errors.js";
@@ -47,8 +47,34 @@ export function cloudIdentityAllowed(
   );
 }
 
-export function orderOpen(state: CloudState) {
+type CheckoutState = Pick<CloudState, "stripe_status" | "stripe_account" | "team_access_until">;
+
+export function orderOpen(state: Pick<CloudState, "stripe_status">) {
   return !!state.stripe_status && !["expired", "canceled"].includes(state.stripe_status);
+}
+
+export function teamGrantActive(state: Pick<CloudState, "team_access_until">, now = Date.now()) {
+  return !!state.team_access_until && state.team_access_until.getTime() > now;
+}
+
+export function checkoutAvailable(stripe: StripeSettings | undefined, state: CheckoutState) {
+  return (
+    !!stripe &&
+    (stripe.checkoutEnabled ?? !stripe.live) &&
+    (!state.stripe_account || state.stripe_account === stripe.account) &&
+    (orderOpen(state) || !teamGrantActive(state))
+  );
+}
+
+/** The dashboard needs no billing details. Checkout validates the selected seat count. */
+export async function canUpgradeTeam(db: Queryable, config: Pick<Config, "cloud">) {
+  const stripe = config.cloud?.stripe;
+  if (!stripe) return false;
+  const { rows } = await db.query<CheckoutState>(
+    "SELECT stripe_account, stripe_status, team_access_until FROM cloud_settings WHERE id",
+  );
+  const state = rows[0];
+  return !!state && !orderOpen(state) && checkoutAvailable(stripe, state);
 }
 
 export function memberLimit(config: Pick<Config, "cloud">, state: CloudState) {
@@ -77,7 +103,7 @@ export function cloudAccess(config: Pick<Config, "cloud">, state: CloudState, no
         state.stripe_grace_until.getTime() > now));
   const team =
     paid ||
-    (!!state.team_access_until && state.team_access_until.getTime() > now) ||
+    teamGrantActive(state, now) ||
     (!!config.cloud?.teamAccessUntil && Date.parse(config.cloud.teamAccessUntil) > now);
   const trial =
     !!state.trial_ends_at &&

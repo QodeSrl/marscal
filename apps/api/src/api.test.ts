@@ -70,6 +70,7 @@ describe.skipIf(!dbUp)("marscal API", () => {
     it("provisions users with admin rights from IdP groups", async () => {
       const me = await call(admin, "GET", "/api/me");
       expect(me.body).toMatchObject({ email: "root@example.com", username: "root", isAdmin: true });
+      expect(me.body.canUpgradeTeam).toBe(false);
       expect((await call(ada, "GET", "/api/me")).body.isAdmin).toBe(false);
     });
 

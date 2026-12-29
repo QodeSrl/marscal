@@ -151,6 +151,8 @@ describe.skipIf(!(await databaseAvailable()))("dedicated subscription lifecycle"
         await h.login({ subject: "a", email: "owner@example.com", groups: ["marscal-admins"] }),
       );
       const member = client(h, await h.login({ subject: "b", email: "b@example.com" }));
+      expect((await admin("GET", "/api/me")).body.canUpgradeTeam).toBe(true);
+      expect((await member("GET", "/api/me")).body.canUpgradeTeam).toBe(false);
       const overview = async () => (await admin("GET", "/api/cloud")).body;
       const save = async (billingInterval: string) =>
         admin("PUT", "/api/cloud/billing", { billingInterval });
@@ -169,17 +171,17 @@ describe.skipIf(!(await databaseAvailable()))("dedicated subscription lifecycle"
       expect((await admin("POST", checkout, { ...request, customer: "cus_other" })).status).toBe(
         400,
       );
-      for (const override of [
-        { quantity: 1 },
-        { quantity: 5 },
-        { billingInterval: "year" },
-        { revision: plan.revision + 1 },
-      ])
+      for (const override of [{ quantity: 1 }, { quantity: 5 }, { revision: plan.revision + 1 }])
         expect((await admin("POST", checkout, { ...request, ...override })).status).toBe(409);
       expect(fake.requests).toHaveLength(0);
       fake.failCreate = true;
       expect((await admin("POST", checkout, request)).status).toBe(503);
       fake.failCreate = false;
+      expect((await admin("GET", "/api/me")).body.canUpgradeTeam).toBe(false);
+      expect(await admin("POST", checkout, { ...request, billingInterval: "year" })).toMatchObject({
+        status: 409,
+        body: { error: "billing_in_progress" },
+      });
       const started = await Promise.all([
         admin("POST", checkout, request),
         admin("POST", checkout, request),
@@ -357,6 +359,7 @@ describe.skipIf(!(await databaseAvailable()))("dedicated subscription lifecycle"
         (await owner("POST", "/api/cloud/checkout/discard", { ...order, revision })).status,
       ).toBe(204);
       expect(fake.open.status).toBe("expired");
+      expect((await owner("GET", "/api/me")).body.canUpgradeTeam).toBe(true);
       expect(await plan()).toMatchObject({
         status: "personal",
         teamFeatures: false,

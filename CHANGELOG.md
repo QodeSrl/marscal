@@ -6,6 +6,13 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- Eligible Cloud administrators can open the Team upgrade from the dashboard.
+  Choose seats and billing frequency together, then review the total and confirm
+  the order once before continuing to Stripe. Organisations with Team already
+  included cannot start a second subscription.
+
 ## [0.1.1] - 2026-12-28
 
 ### Fixed
