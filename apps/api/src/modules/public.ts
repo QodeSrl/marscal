@@ -235,6 +235,9 @@ export async function publicRoutes(
       if (!access) throw notFound("Booking");
       const { rows } = await db.query(
         `SELECT b.uid, b.title, b.start_at AS "startAt", b.end_at AS "endAt", b.status, b.location, b.seats_total AS "seatsTotal",
+                EXISTS (SELECT 1 FROM bookings prev JOIN booking_attendees pa ON pa.booking_id = prev.id
+                         WHERE prev.id = b.rescheduled_from AND prev.ical_uid = b.ical_uid
+                           AND pa.email = a.email AND pa.cancelled_at IS NULL) AS rescheduled,
                 b.event_type_id AS "eventTypeId",
                 CASE WHEN e.id IS NULL THEN NULL
                      WHEN e.team_id IS NULL THEN public_path('/' || ou.username || '/' || e.slug)

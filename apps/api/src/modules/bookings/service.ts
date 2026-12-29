@@ -648,6 +648,29 @@ export class BookingService {
       );
     }
 
+    // Keep ownership of the Meet event across moves, even if another move or cancellation
+    // arrives before the worker runs. Only the outbox changes the provider event.
+    if (
+      keepIdentity &&
+      event.location.kind === "google_meet" &&
+      !event.seatsPerSlot &&
+      previous?.email.toLowerCase() === attendee.email.toLowerCase()
+    ) {
+      for (const c of created) {
+        if (c.joined || c.status !== "accepted") continue;
+        await tx.query(
+          `UPDATE booking_references r SET booking_id = $2
+             FROM booking_hosts h JOIN users u ON u.id = h.user_id
+             JOIN calendars cal ON cal.id = u.destination_calendar_id AND NOT cal.read_only
+             JOIN calendar_connections cc ON cc.id = cal.connection_id AND cc.user_id = u.id
+            WHERE h.booking_id = $2 AND h.is_organizer AND cc.provider = 'google'
+              AND r.booking_id = $1 AND r.calendar_id = cal.id AND r.is_conference
+              AND r.pending_link_id IS NULL`,
+          [released, c.bookingId],
+        );
+      }
+    }
+
     // People added to the replaced booking follow it to the new time.
     if (released)
       for (const c of created)

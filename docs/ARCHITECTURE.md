@@ -164,6 +164,14 @@ link and tell the host; `booking.late_link` keeps trying and sends the link to
 everybody when it exists. Google uses a deterministic event/request ID; Microsoft uses a stable
 transaction ID. Cancellation removes the native calendar event.
 
+When a confirmed Google Meet booking moves with the same guest, organiser and destination,
+the booking transaction transfers its conference reference to the new booking. This keeps
+the old booking's cleanup job from deleting the room. The worker updates the Google event
+before composing the invitation. If the event is gone, it creates a replacement with the
+new booking's stable ID. A guest who keeps the same invitation receives its original
+iCalendar UID with a higher sequence. The guest page points to that invitation because
+the Google and Outlook links create separate events.
+
 An organiser can request a replacement link for one upcoming, accepted online
 booking with `POST /api/bookings/:uid/meeting-link`. The request names the
 iCalendar sequence the organiser saw. A booking lock serialises requests.

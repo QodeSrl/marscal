@@ -306,8 +306,11 @@ export function bookingEmails(
       action = { label: t("action_join"), url: b.location.value };
       links.push(manage);
     } else if (opts.action === "manage") {
-      // A confirmed meeting leads with the calendar; a request leads with managing it.
-      if (status === "confirmed") {
+      // The attached update already moves an existing invitation. A manual import can duplicate it.
+      if (
+        status === "confirmed" &&
+        (event.type !== "rescheduled" || event.offerFor === "request")
+      ) {
         action = { label: t("action_add_calendar"), url: icsUrl(ctx, b, a) };
         links.push(manage);
       } else action = manage;

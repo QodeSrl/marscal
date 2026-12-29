@@ -504,6 +504,7 @@ export class CalendarService {
         },
         change?.requestId ?? b.uid,
         row.existing_id ?? undefined,
+        !change && !!b.rescheduledFrom && !!row.existing_id,
       ),
       15000,
     );
@@ -512,6 +513,13 @@ export class CalendarService {
         `INSERT INTO booking_references (booking_id, calendar_id, external_id, is_conference, pending_link_id)
          VALUES ($1, $2, $3, $4, $5)`,
         [b.id, row.calendar_id, conference.externalId, !change, change?.requestId ?? null],
+      );
+    } else if (row.existing_id !== conference.externalId) {
+      // The provider no longer had the event we inherited from the previous booking.
+      await tx.query(
+        `UPDATE booking_references SET external_id = $3
+          WHERE booking_id = $1 AND calendar_id = $2 AND is_conference AND external_id = $4`,
+        [b.id, row.calendar_id, conference.externalId, row.existing_id],
       );
     }
     if (!conference.joinUrl) return null;

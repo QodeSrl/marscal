@@ -300,27 +300,50 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
     );
   }
 
-  async createConference(calendarId: string, e: CalendarEvent, key: string, externalId?: string) {
+  async createConference(
+    calendarId: string,
+    e: CalendarEvent,
+    key: string,
+    externalId?: string,
+    reschedule = false,
+  ) {
     const id = createHash("sha256").update(key).digest("hex");
     const base = `${GCAL}/calendars/${encodeURIComponent(calendarId)}/events`;
     type Conference = {
       id: string;
+      status?: string;
       hangoutLink?: string;
       conferenceData?: { entryPoints?: { entryPointType: string; uri: string }[] };
     };
-    let result: Conference;
-    if (externalId)
-      result = await this.api<Conference>(`${base}/${encodeURIComponent(externalId)}`);
-    else {
+    let result: Conference | undefined;
+    const url = `${base}?sendUpdates=none&conferenceDataVersion=1`;
+    const times = {
+      start: { dateTime: e.start.toISOString() },
+      end: { dateTime: e.end.toISOString() },
+    };
+    if (externalId) {
+      const current = `${base}/${encodeURIComponent(externalId)}`;
+      // A replacement created after a missing event only needs polling on retry.
+      if (reschedule && externalId !== id) {
+        result = await this.api<Conference | undefined>(
+          `${current}?sendUpdates=none&conferenceDataVersion=1`,
+          { method: "PATCH", body: JSON.stringify({ summary: e.title, ...times }) },
+        );
+        if (result?.status === "cancelled") result = undefined;
+      } else {
+        result = await this.api<Conference>(current);
+        if (!result) throw new Error("Google Calendar did not return the conference event");
+      }
+    }
+    if (!result) {
       try {
-        result = await this.api<Conference>(`${base}?sendUpdates=none&conferenceDataVersion=1`, {
+        result = await this.api<Conference>(url, {
           method: "POST",
           body: JSON.stringify({
             id,
             summary: e.title,
             description: e.description,
-            start: { dateTime: e.start.toISOString() },
-            end: { dateTime: e.end.toISOString() },
+            ...times,
             conferenceData: {
               createRequest: { requestId: id, conferenceSolutionKey: { type: "hangoutsMeet" } },
             },

@@ -48,6 +48,8 @@ export interface CalendarClient {
     event: CalendarEvent,
     key: string,
     externalId?: string,
+    /** Move the previous booking's room before returning its link. */
+    reschedule?: boolean,
   ): Promise<{ externalId: string; joinUrl: string | null }>;
 }
 

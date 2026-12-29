@@ -6,6 +6,12 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Moving a confirmed Google Meet booking with the same guest, organiser and calendar
+  keeps the existing calendar event and meeting link. Guests receive an updated
+  invitation and are no longer prompted to add a second copy.
+
 ## [0.1.1] - 2026-12-28
 
 ### Fixed
