@@ -1,11 +1,41 @@
 import { existsSync } from "node:fs";
 import type { ExpoConfig } from "expo/config";
+import {
+  AndroidConfig,
+  withAndroidColors,
+  withAndroidColorsNight,
+  withAndroidStyles,
+} from "expo/config-plugins";
 import { version } from "./package.json";
 
 /** The same as APP_ID in packages/contracts/src/devices.ts. The stores never let it change. */
 const APP_ID = "io.marscal.app";
 /** From the Firebase console. Without it Android builds work, but get no notifications. */
 const GOOGLE_SERVICES = "./google-services.json";
+
+/** The accent of src/ui/theme.ts for the clock, the calendar and the dialogs of Android. */
+function withAccent(config: ExpoConfig): ExpoConfig {
+  const { assignColorValue } = AndroidConfig.Colors;
+  const { assignStylesValue, getAppThemeGroup } = AndroidConfig.Styles;
+  const name = "accent";
+  const light = withAndroidColors(config, (c) => {
+    c.modResults = assignColorValue(c.modResults, { name, value: "#d42c50" });
+    return c;
+  });
+  const night = withAndroidColorsNight(light, (c) => {
+    c.modResults = assignColorValue(c.modResults, { name, value: "#ee4764" });
+    return c;
+  });
+  return withAndroidStyles(night, (c) => {
+    c.modResults = assignStylesValue(c.modResults, {
+      add: true,
+      parent: getAppThemeGroup(),
+      name: "colorAccent",
+      value: `@color/${name}`,
+    });
+    return c;
+  });
+}
 
 const config: ExpoConfig = {
   name: "Marscal",
@@ -62,4 +92,4 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true, reactCompiler: true },
 };
 
-export default config;
+export default withAccent(config);

@@ -10,8 +10,13 @@ import {
   duration,
   guests,
   hoursProblem,
+  initials,
   joinLink,
+  moment,
+  status,
+  theirTime,
   timeRange,
+  tint,
   webLink,
   weeklyHours,
 } from "./format";
@@ -80,6 +85,46 @@ describe("bookings", () => {
     expect(guests(people("Ada", "Ben", "Gone"))).toBe("Ada and Ben");
     expect(guests(people("Ada", "Ben", "Cleo"))).toBe("Ada and 2 others");
     expect(guests(people("Gone"))).toBe("No guests");
+  });
+});
+
+describe("the state of a booking", () => {
+  it("says who closed it, in the words of the web app", () => {
+    const label = (over: Partial<Booking>) => status(booking(over))[0];
+    expect(label({ status: "pending" })).toBe("Needs confirmation");
+    expect(label({ status: "cancelled", cancelledBy: "host" })).toBe("Cancelled by host");
+    expect(label({ status: "cancelled", cancelledBy: "attendee" })).toBe("Cancelled by guest");
+    const moved = { status: "cancelled", cancelledBy: "attendee" } as const;
+    expect(label({ ...moved, cancellationReason: "Rescheduled" })).toBe("Rescheduled");
+  });
+});
+
+describe("a person without a photo", () => {
+  it("has the initials and the colour of the web app", () => {
+    expect([initials("Ada Lovelace King"), initials(" bo "), initials("")]).toEqual([
+      "AL",
+      "B",
+      "",
+    ]);
+    // From avatarTint in apps/web/src/components/ui/identity.tsx.
+    expect(["Ada", "Hilda Host", "Marco Bianchi", ""].map(tint)).toEqual([
+      "cyan",
+      "azure",
+      "cyan",
+      "azure",
+    ]);
+  });
+});
+
+describe("a time on another day", () => {
+  it("also reads as the guest sees it, when that differs", () => {
+    const iso = "2027-01-04T23:30:00Z";
+    expect(moment(iso, rome)).toBe("Tue 5 Jan, 00:30");
+    expect(moment(iso, newYork)).toBe("Mon 4 Jan, 6:30 PM");
+    expect(theirTime(iso, { name: "Gail", timezone: "America/New_York" }, rome)).toBe(
+      "Mon 18:30 for Gail",
+    );
+    expect(theirTime(iso, { name: "Gail", timezone: "Europe/Rome" }, rome)).toBeNull();
   });
 });
 

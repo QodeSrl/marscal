@@ -33,6 +33,8 @@ export async function signIn(server: string): Promise<string | null> {
   });
   if (typeof config.instanceName !== "string")
     throw new ApiError(0, "not_marscal", "There is no Marscal at this address.");
+  if (!config.phoneSignIn)
+    throw new ApiError(0, "old_server", "This Marscal needs an update to work with the app.");
 
   const verifier = secret();
   const state = secret();

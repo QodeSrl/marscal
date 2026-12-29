@@ -5,10 +5,12 @@ import type {
   Me,
   OutOfOffice,
   OutOfOfficeInput,
+  ProposeTimes,
   PushAddress,
   PushStatus,
   Schedule,
   ScheduleInput,
+  SlotsResponse,
 } from "@marscal/contracts";
 
 export class ApiError extends Error {
@@ -77,6 +79,14 @@ export function createApi(server: string, token: string, onSignedOut: () => void
     booking: (uid: string) => call<Booking>("GET", `/api/bookings/${enc(uid)}`),
     bookingAction: (uid: string, action: HostAction, reason?: string) =>
       call<void>("POST", `/api/bookings/${enc(uid)}/${action}`, reason ? { reason } : {}),
+    proposalSlots: (uid: string, range: { start: string; end: string }) =>
+      call<SlotsResponse>(
+        "GET",
+        `/api/bookings/${enc(uid)}/proposal/slots?start=${enc(range.start)}&end=${enc(range.end)}`,
+      ),
+    proposeTimes: (uid: string, b: ProposeTimes) =>
+      call<void>("POST", `/api/bookings/${enc(uid)}/proposal`, b),
+    withdrawTimes: (uid: string) => call<void>("DELETE", `/api/bookings/${enc(uid)}/proposal`),
     eventTypes: () => call<EventType[]>("GET", "/api/event-types"),
     schedules: () => call<Schedule[]>("GET", "/api/schedules"),
     updateSchedule: (id: string, b: ScheduleInput) =>

@@ -14,14 +14,14 @@ const ACTIONS: Record<Closing, { title: string; body: string; label: string }> =
     label: "Cancel booking",
   },
   reject: {
-    title: "Decline this request?",
+    title: "Reject this request?",
     body: "The guest gets an email and the time becomes free again.",
-    label: "Decline",
+    label: "Reject",
   },
   "request-reschedule": {
-    title: "Ask for another time?",
-    body: "This booking is cancelled. The guest gets an email with a link to choose a new time.",
-    label: "Ask for another time",
+    title: "Ask the guest to pick a new time?",
+    body: "This booking is cancelled and cannot come back. The guest gets an email with a link to pick a new time.",
+    label: "Send request",
   },
 };
 
@@ -57,7 +57,6 @@ export default function CloseScreen() {
       <Text tone="text2">{body}</Text>
       <Input
         label="Message for the guest (optional)"
-        value={reason}
         onChangeText={setReason}
         maxLength={1000}
         multiline

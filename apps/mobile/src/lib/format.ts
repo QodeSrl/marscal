@@ -40,6 +40,16 @@ export function byDay(bookings: Booking[], me: Clock, now: DateTime = DateTime.n
   return sections;
 }
 
+/** "Mon 4 Jan, 11:00", for a list of times on different days. */
+export const moment = (iso: string, me: Clock) =>
+  at(iso, me.timezone).toFormat(`ccc d LLL, ${CLOCK[me.timeFormat]}`);
+
+/** The same moment for a guest who lives elsewhere, or null. */
+export const theirTime = (iso: string, guest: { name: string; timezone: string }, me: Clock) =>
+  guest.timezone === me.timezone
+    ? null
+    : `${at(iso, guest.timezone).toFormat(`ccc ${CLOCK[me.timeFormat]}`)} for ${guest.name}`;
+
 export function duration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -50,6 +60,44 @@ export function guests(b: Booking): string {
   const names = b.attendees.filter((a) => !a.cancelled).map((a) => a.name);
   if (names.length > 2) return `${names[0]} and ${names.length - 1} others`;
   return names.join(" and ") || "No guests";
+}
+
+/** The API marks the old half of a move by the guest with this reason. */
+const RESCHEDULED = "Rescheduled";
+export const isRescheduled = (b: Booking) =>
+  b.status === "cancelled" && b.cancellationReason === RESCHEDULED;
+
+/** The words of the web app, with who closed the booking. */
+export function status(b: Booking): [label: string, tone: "warning" | "success" | "muted"] {
+  if (isRescheduled(b)) return ["Rescheduled", "muted"];
+  switch (b.status) {
+    case "pending":
+      return ["Needs confirmation", "warning"];
+    case "accepted":
+      return ["Confirmed", "success"];
+    case "rejected":
+      return ["Rejected", "muted"];
+    case "cancelled":
+      if (b.cancelledBy === "host") return ["Cancelled by host", "muted"];
+      if (b.cancelledBy === "attendee") return ["Cancelled by guest", "muted"];
+      return ["Cancelled", "muted"];
+  }
+}
+
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => [...part][0]?.toUpperCase())
+    .join("");
+
+export const TINTS = ["azure", "magenta", "cyan", "steel"] as const;
+/** The same colour as on the web, where `avatarTint` picks it. */
+export function tint(name: string): (typeof TINTS)[number] {
+  let hash = 0;
+  for (const ch of name.trim().toLowerCase()) hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+  return TINTS[hash % TINTS.length] ?? "steel";
 }
 
 const LOCATIONS: Record<string, string> = {

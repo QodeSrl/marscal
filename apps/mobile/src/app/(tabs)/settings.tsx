@@ -1,12 +1,11 @@
 import * as Application from "expo-application";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Alert, Linking, Switch } from "react-native";
+import { Alert, Linking } from "react-native";
 import { CLOUD } from "@/lib/server";
 import { useAccount, useSession } from "@/lib/session";
-import { Card, ErrorNote, Icon, Row, Text } from "@/ui";
+import { Avatar, Card, ErrorNote, Icon, Row, Text, Toggle } from "@/ui";
 import { Section, TabScreen } from "@/ui/screen";
-import { useColors } from "@/ui/theme";
 
 const PUSH_DETAIL = {
   on: "When somebody books, moves or cancels.",
@@ -18,7 +17,6 @@ const PUSH_DETAIL = {
 export default function SettingsScreen() {
   const { me, server } = useAccount();
   const { push, setPush, signOut } = useSession();
-  const colors = useColors();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
 
@@ -40,7 +38,12 @@ export default function SettingsScreen() {
     <TabScreen title="Settings">
       <ErrorNote error={error} />
       <Card>
-        <Row first title={me.name} detail={me.email} />
+        <Row
+          first
+          title={me.name}
+          detail={me.email}
+          left={<Avatar name={me.name} image={me.image && server + me.image} />}
+        />
         <Row title="Server" detail={server.replace(/^https?:\/\//, "")} />
         <Row title="Time zone" detail={me.timezone.replace(/_/g, " ")} />
       </Card>
@@ -50,12 +53,11 @@ export default function SettingsScreen() {
           title="Notifications"
           detail={PUSH_DETAIL[push]}
           right={
-            <Switch
+            <Toggle
               accessibilityLabel="Notifications"
               value={push === "on"}
               disabled={busy || push === "unavailable"}
               onValueChange={(on) => void toggle(on)}
-              trackColor={{ true: colors.success }}
             />
           }
         />

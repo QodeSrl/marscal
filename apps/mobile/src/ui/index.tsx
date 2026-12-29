@@ -1,11 +1,14 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type AccessibilityRole,
   ActivityIndicator,
+  Image,
   Text as NativeText,
   Pressable,
   type StyleProp,
+  Switch,
+  type SwitchProps,
   TextInput,
   type TextInputProps,
   type TextProps,
@@ -13,6 +16,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { ApiError } from "@/lib/api";
+import { initials, tint } from "@/lib/format";
 import { fonts, radius, space, useColors } from "./theme";
 
 const TYPE = {
@@ -31,7 +35,16 @@ export function Text({
   ...rest
 }: TextProps & {
   type?: keyof typeof TYPE;
-  tone?: "text" | "text2" | "muted" | "link" | "danger" | "success" | "warning" | "onPrimary";
+  tone?:
+    | "text"
+    | "text2"
+    | "muted"
+    | "link"
+    | "danger"
+    | "success"
+    | "warning"
+    | "onPrimary"
+    | "onAccentSoft";
 }) {
   const colors = useColors();
   return (
@@ -46,6 +59,7 @@ export function Text({
 const ICONS = {
   calendar: { ios: "calendar", android: "calendar_month" },
   check: { ios: "checkmark", android: "check" },
+  back: { ios: "chevron.left", android: "chevron_left" },
   chevron: { ios: "chevron.right", android: "chevron_right" },
   close: { ios: "xmark", android: "close" },
   copy: { ios: "doc.on.doc", android: "content_copy" },
@@ -103,10 +117,57 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   );
 }
 
+/** The person's photo, or initials on a quiet tint without one or while it cannot be shown. */
+export function Avatar({
+  name,
+  image,
+  size = 40,
+}: {
+  name: string;
+  /** Its full address. */
+  image: string | null;
+  size?: number;
+}) {
+  const colors = useColors();
+  const [broken, setBroken] = useState<string>();
+  const [ground, letters] = colors.tints[tint(name)];
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+        backgroundColor: ground,
+      }}
+    >
+      {image && image !== broken ? (
+        <Image
+          source={{ uri: image }}
+          onError={() => setBroken(image)}
+          style={{ width: size, height: size }}
+        />
+      ) : (
+        <NativeText
+          allowFontScaling={false}
+          style={{ fontFamily: fonts.strong, fontSize: size * 0.36, color: letters }}
+        >
+          {initials(name)}
+        </NativeText>
+      )}
+    </View>
+  );
+}
+
 /** One line of a card. Pressable when it does something. */
 export function Row({
   title,
   detail,
+  left,
   right,
   onPress,
   first,
@@ -115,6 +176,7 @@ export function Row({
 }: {
   title: string;
   detail?: string;
+  left?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
   first?: boolean;
@@ -124,6 +186,7 @@ export function Row({
   const colors = useColors();
   const content = (
     <>
+      {left}
       <View style={{ flex: 1, gap: 2 }}>
         <Text type="strong" tone={tone}>
           {title}
@@ -240,15 +303,19 @@ export function IconButton({
   name,
   label,
   onPress,
+  disabled,
 }: {
   name: IconName;
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => ({
@@ -256,10 +323,62 @@ export function IconButton({
         height: 36,
         alignItems: "center",
         justifyContent: "center",
-        opacity: pressed ? 0.5 : 1,
+        opacity: disabled ? 0.3 : pressed ? 0.5 : 1,
       })}
     >
       <Icon name={name} />
+    </Pressable>
+  );
+}
+
+/** A day or a time to pick. Red marks the choice, like on the booking pages. */
+export function Choice({
+  label,
+  text,
+  selected,
+  disabled,
+  onPress,
+  style,
+}: {
+  /** What a screen reader says. */
+  label: string;
+  text: string;
+  selected: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          minHeight: 44,
+          paddingHorizontal: space.s,
+          alignItems: "center",
+          justifyContent: "center",
+          borderWidth: 1,
+          borderRadius: radius.control,
+          borderCurve: "continuous",
+          borderColor: selected ? colors.accent : colors.borderStrong,
+          backgroundColor: selected ? colors.accentSoft : colors.surface,
+          opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
+        },
+        style,
+      ]}
+    >
+      <Text
+        type="figure"
+        tone={selected ? "onAccentSoft" : "text"}
+        style={{ fontSize: 15, lineHeight: 20, textAlign: "center" }}
+      >
+        {text}
+      </Text>
     </Pressable>
   );
 }
@@ -333,7 +452,15 @@ export function Badge({ label, tone }: { label: string; tone: "warning" | "succe
   );
 }
 
-export function Input({ label, hint, ...rest }: TextInputProps & { label: string; hint?: string }) {
+/**
+ * Without `value`: the phone keeps the text and tells it to `onChangeText`. Sending it back on each
+ * letter loses letters when somebody types faster than a busy phone can follow.
+ */
+export function Input({
+  label,
+  hint,
+  ...rest
+}: Omit<TextInputProps, "value"> & { label: string; hint?: string }) {
   const colors = useColors();
   return (
     <View style={{ gap: space.s }}>
@@ -343,6 +470,7 @@ export function Input({ label, hint, ...rest }: TextInputProps & { label: string
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
+        cursorColor={colors.text}
         {...rest}
         style={[
           TYPE.body,
@@ -365,6 +493,19 @@ export function Input({ label, hint, ...rest }: TextInputProps & { label: string
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/** Android draws the knob over the edge of the track, so it needs a colour that shows on both. */
+export function Toggle(props: SwitchProps) {
+  const colors = useColors();
+  return (
+    <Switch
+      trackColor={{ true: colors.success, false: colors.borderStrong }}
+      thumbColor={colors.knob}
+      ios_backgroundColor={colors.borderStrong}
+      {...props}
+    />
   );
 }
 

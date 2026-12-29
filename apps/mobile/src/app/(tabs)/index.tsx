@@ -14,7 +14,7 @@ type Scope = "upcoming" | "pending" | "past";
 
 const NOTHING: Record<Scope, [title: string, body: string]> = {
   upcoming: ["Nothing booked", "New bookings appear here. Share a link to get one."],
-  pending: ["Nothing to approve", "Requests for events that need your approval appear here."],
+  pending: ["Nothing to confirm", "Requests for events that need your confirmation appear here."],
   past: ["No past bookings", "Bookings move here when they end."],
 };
 
@@ -48,6 +48,11 @@ function BookingRow({ booking, first }: { booking: Booking; first: boolean }) {
         <Text type="small" tone="muted" numberOfLines={1}>
           {`${guests(booking)} · ${place(booking)}`}
         </Text>
+        {booking.proposal?.status === "open" ? (
+          <Text type="small" tone="muted">
+            New time proposed
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -132,7 +137,7 @@ export default function BookingsScreen() {
         onChange={setScope}
         options={[
           { value: "upcoming", label: "Upcoming" },
-          { value: "pending", label: waiting ? `To approve (${waiting})` : "To approve" },
+          { value: "pending", label: waiting ? `Unconfirmed (${waiting})` : "Unconfirmed" },
           { value: "past", label: "Past" },
         ]}
       />

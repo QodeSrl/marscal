@@ -22,9 +22,11 @@ const CODE = "c".repeat(43);
 describe("signing in", () => {
   let challenge = "";
   const calls: string[] = [];
+  let config: object;
 
   beforeEach(() => {
     calls.length = 0;
+    config = { instanceName: "Marscal", phoneSignIn: true };
     browser.mockImplementation(async (url) => {
       const query = new URL(url).searchParams;
       challenge = query.get("challenge") ?? "";
@@ -36,7 +38,7 @@ describe("signing in", () => {
     // Checks the proof as apps/api/src/auth/devices.ts does.
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       calls.push(url);
-      if (url === `${SERVER}/api/auth/config`) return Response.json({ instanceName: "Marscal" });
+      if (url === `${SERVER}/api/auth/config`) return Response.json(config);
       const { code, verifier } = JSON.parse(String(init.body));
       const proof = createHash("sha256").update(verifier).digest("base64url");
       return code === CODE && proof === challenge
@@ -63,6 +65,13 @@ describe("signing in", () => {
     });
     await expect(signIn(SERVER)).rejects.toThrow("did not finish");
     expect(calls.some((url) => url.endsWith("/device/token"))).toBe(false);
+  });
+
+  it("says when the server is too old, instead of opening a page that it does not have", async () => {
+    browser.mockClear();
+    config = { instanceName: "Marscal" };
+    await expect(signIn(SERVER)).rejects.toThrow("needs an update");
+    expect(browser).not.toHaveBeenCalled();
   });
 
   it("never opens the browser on something that is not Marscal", async () => {

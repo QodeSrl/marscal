@@ -52,7 +52,6 @@ export default function SignInScreen() {
             <Input
               label="Address of your Marscal"
               placeholder="cal.example.org"
-              value={address}
               onChangeText={setAddress}
               autoCapitalize="none"
               autoCorrect={false}
@@ -69,6 +68,7 @@ export default function SignInScreen() {
             disabled={busy}
             onPress={() => {
               setOwn(!own);
+              setAddress("");
               setError(undefined);
             }}
           />

@@ -70,6 +70,10 @@ function Screens() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Marscal" }} />
         <Stack.Screen name="booking/[uid]/index" options={{ title: "Booking" }} />
         <Stack.Screen name="booking/[uid]/close" options={{ title: "", presentation: "modal" }} />
+        <Stack.Screen
+          name="booking/[uid]/propose"
+          options={{ title: "Propose new times", presentation: "modal" }}
+        />
         <Stack.Screen name="hours" options={{ title: "Weekly hours" }} />
         <Stack.Screen name="time-away" options={{ title: "Time away", presentation: "modal" }} />
       </Stack.Protected>

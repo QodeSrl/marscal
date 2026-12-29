@@ -1,10 +1,10 @@
 import type { Schedule } from "@marscal/contracts";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, Switch, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { clock, hoursProblem, type Rule } from "@/lib/format";
 import { useAccount } from "@/lib/session";
-import { Button, Card, ErrorNote, IconButton, Loading, Text } from "@/ui";
+import { Button, Card, ErrorNote, IconButton, Loading, Text, Toggle } from "@/ui";
 import { DateField } from "@/ui/date-field";
 import { space, useColors } from "@/ui/theme";
 
@@ -108,10 +108,9 @@ export default function HoursScreen() {
                     }}
                   />
                 ) : null}
-                <Switch
+                <Toggle
                   accessibilityLabel={name}
                   value={hours.length > 0}
-                  trackColor={{ true: colors.success }}
                   onValueChange={(on) =>
                     change(
                       on

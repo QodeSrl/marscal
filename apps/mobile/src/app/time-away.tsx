@@ -74,7 +74,6 @@ export default function TimeAwayScreen() {
       <Input
         label="Reason (optional)"
         hint="Guests see it on your booking page."
-        value={reason}
         onChangeText={setReason}
         maxLength={500}
       />
