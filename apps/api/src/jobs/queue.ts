@@ -49,6 +49,7 @@ export class RetryLater extends Error {
 }
 
 export interface JobContext {
+  jobId: string;
   /** The first one is 1. */
   attempt: number;
   lastAttempt: boolean;
@@ -163,6 +164,7 @@ export class JobWorker {
     try {
       if (!handler) throw new Error(`no handler for job kind ${job.kind}`);
       await handler(job.payload, {
+        jobId: job.id,
         attempt: job.attempts,
         lastAttempt: job.attempts >= job.max_attempts,
         log: this.log,

@@ -39,8 +39,13 @@ export interface CalendarClient {
   busy(calendarIds: string[], range: Interval, zone: string): Promise<Interval[]>;
   /** The events of one calendar, repeating ones as separate dates. Fails when it is gone. */
   events(calendarId: string, range: Interval, zone: string): Promise<RemoteEvent[]>;
-  /** Writes an event; returns the provider's id for later deletion. */
-  createEvent(calendarId: string, event: CalendarEvent): Promise<string>;
+  /** Update by provider ID, or create if absent. The key stays stable across job retries. */
+  upsertEvent(
+    calendarId: string,
+    event: CalendarEvent,
+    key: string,
+    externalId?: string,
+  ): Promise<string>;
   deleteEvent(calendarId: string, externalId: string): Promise<void>;
   /** Creates a native conference idempotently; null means the provider is still preparing it. */
   createConference?(

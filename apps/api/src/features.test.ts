@@ -28,8 +28,8 @@ class FakeCalendar implements CalendarClient {
   async events() {
     return [];
   }
-  async createEvent(_cal: string, e: CalendarEvent) {
-    const id = `evt-${FakeCalendar.nextId++}`;
+  async upsertEvent(_cal: string, e: CalendarEvent, _key: string, existing?: string) {
+    const id = existing ?? `evt-${FakeCalendar.nextId++}`;
     FakeCalendar.events.set(id, e);
     return id;
   }
@@ -505,8 +505,31 @@ describe.skipIf(!dbUp)("marscal features", () => {
       ).toBe(true);
       // Hosts with a destination calendar get no duplicate invite.
       expect(h.mailer.sent.findLast((m) => m.to === "ada@example.com")?.ics).toBeUndefined();
-      await anon("POST", `/api/public/bookings/${b.uid}/cancel`, { token: b.manageToken });
+      const old = [...FakeCalendar.events.entries()].find(
+        ([, event]) => event.start.toISOString() === at("11:00", date),
+      );
+      if (!old) throw new Error("Missing calendar event");
+      const [id, original] = old;
+      const moved = await anon("POST", "/api/public/bookings", {
+        eventTypeId: e.id,
+        start: at("13:00", date),
+        rescheduleUid: b.uid,
+        manageToken: b.manageToken,
+      });
+      expect(moved.status).toBe(201);
       await h.drain();
+      expect(FakeCalendar.events.get(id)).toMatchObject({
+        start: new Date(at("13:00", date)),
+        icalUid: original.icalUid,
+      });
+      expect(
+        [...FakeCalendar.events.values()].filter((x) => x.icalUid === original.icalUid),
+      ).toHaveLength(1);
+      await anon("POST", `/api/public/bookings/${moved.body.uid}/cancel`, {
+        token: moved.body.manageToken,
+      });
+      await h.drain();
+      expect(FakeCalendar.events.has(id)).toBe(false);
       expect(
         [...FakeCalendar.events.values()].some((x) => x.start.toISOString() === at("11:00", date)),
       ).toBe(false);

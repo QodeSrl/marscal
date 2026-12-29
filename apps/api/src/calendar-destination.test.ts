@@ -41,8 +41,9 @@ describe.skipIf(!dbUp)("destination calendar", () => {
           listCalendars: async () => ACCOUNTS[account] ?? [],
           busy: async () => [],
           events: async () => [],
-          createEvent: async (calendarId) => {
+          upsertEvent: async (calendarId, _event, _key, existing) => {
             if (failWrites) throw new Error("CalDAV PUT failed with 415");
+            if (existing) return existing;
             events.set(calendarId, (events.get(calendarId) ?? 0) + 1);
             return `${calendarId}-event`;
           },

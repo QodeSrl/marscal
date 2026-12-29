@@ -159,6 +159,24 @@ describe("native video provider adapters", () => {
     });
     await provider.createConference("work", event, "booking-1", "teams-event");
     expect(fetchMock.mock.calls[1]?.[0]).toContain("/me/events/teams-event");
+    const updated = await provider.createConference(
+      "work",
+      event,
+      "booking-2",
+      "teams-event",
+      true,
+    );
+    expect(updated.externalId).toBe("teams-event");
+    expect(updated.joinUrl).toContain("teams.microsoft.com");
+    const [url, init] = fetchMock.mock.calls[2] ?? [];
+    expect(url).toContain("/me/events/teams-event");
+    expect(init.method).toBe("PATCH");
+    // The Teams join information is part of the body and must stay intact.
+    expect(JSON.parse(init.body)).toEqual({
+      subject: event.title,
+      start: { dateTime: "2027-01-11T09:00:00.000", timeZone: "UTC" },
+      end: { dateTime: "2027-01-11T10:00:00.000", timeZone: "UTC" },
+    });
   });
 });
 
@@ -178,7 +196,7 @@ describe.skipIf(!dbUp)("conference creation through the booking outbox", () => {
     ],
     busy: async () => [],
     events: async () => [],
-    createEvent: async () => {
+    upsertEvent: async () => {
       mirrors++;
       return "mirror";
     },

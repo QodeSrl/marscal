@@ -99,6 +99,8 @@ interface LockedAttendee {
   event_type_id: string | null;
   ical_uid: string;
   ical_sequence: number;
+  location: ResolvedLocation;
+  organizer_id: string;
   seats_total: number | null;
   recurrence_id: string | null;
   name: string;
@@ -182,7 +184,8 @@ export const MAX_SLOT_RANGE_DAYS = 62;
 
 const LOCK_ATTENDEE_SQL = `
   SELECT a.id AS attendee_id, b.id AS booking_id, b.uid, b.status, b.start_at, b.event_type_id, b.ical_uid, b.ical_sequence,
-         b.seats_total, a.recurrence_id, a.name, a.email, a.timezone, a.notes, a.responses,
+         b.seats_total, b.location, a.recurrence_id, a.name, a.email, a.timezone, a.notes, a.responses,
+         (SELECT user_id FROM booking_hosts WHERE booking_id = b.id AND is_organizer) AS organizer_id,
          e.minimum_cancel_notice_minutes, a.added_by, e.guests_can_add_attendees,
          EXISTS (SELECT 1 FROM booking_proposals p
                   WHERE p.booking_id = b.id AND p.status = 'open' AND p.expires_at > now()) AS has_offer
@@ -587,7 +590,12 @@ export class BookingService {
     const recurrenceId =
       starts.length > 1 ? crypto.randomUUID() : (previous?.recurrence_id ?? null);
     // Moving a one-to-one booking keeps its iCalendar identity so clients update it in place.
-    const keepIdentity = previous && released && !previous.seats_total;
+    const keepIdentity =
+      previous &&
+      released &&
+      !previous.seats_total &&
+      !event.seatsPerSlot &&
+      previous.email.toLowerCase() === attendee.email.toLowerCase();
     const created: Created[] = [];
     let preferredPooled: string | undefined;
 
@@ -636,6 +644,13 @@ export class BookingService {
           hosts,
           hostIds,
           slot,
+          location:
+            keepIdentity &&
+            previous?.organizer_id === hostIds[0] &&
+            previous?.location.kind === "video" &&
+            event.location.kind === "video"
+              ? previous.location
+              : this.resolveLocation(event.location, responses),
           attendee,
           responses,
           notes,
@@ -648,14 +663,15 @@ export class BookingService {
       );
     }
 
-    // Keep ownership of the Meet event across moves, even if another move or cancellation
-    // arrives before the worker runs. Only the outbox changes the provider event.
-    if (
-      keepIdentity &&
-      event.location.kind === "google_meet" &&
-      !event.seatsPerSlot &&
-      previous?.email.toLowerCase() === attendee.email.toLowerCase()
-    ) {
+    // Keep each host's event on the same calendar. Only the organiser can keep a native
+    // room, and only for the same provider. Old cleanup jobs cannot touch transferred rows.
+    if (keepIdentity) {
+      const conferenceProvider =
+        event.location.kind === "google_meet"
+          ? "google"
+          : event.location.kind === "microsoft_teams"
+            ? "microsoft"
+            : null;
       for (const c of created) {
         if (c.joined || c.status !== "accepted") continue;
         await tx.query(
@@ -663,10 +679,11 @@ export class BookingService {
              FROM booking_hosts h JOIN users u ON u.id = h.user_id
              JOIN calendars cal ON cal.id = u.destination_calendar_id AND NOT cal.read_only
              JOIN calendar_connections cc ON cc.id = cal.connection_id AND cc.user_id = u.id
-            WHERE h.booking_id = $2 AND h.is_organizer AND cc.provider = 'google'
-              AND r.booking_id = $1 AND r.calendar_id = cal.id AND r.is_conference
+            WHERE h.booking_id = $2 AND h.active
+              AND r.booking_id = $1 AND r.calendar_id = cal.id
+              AND (NOT r.is_conference OR (h.is_organizer AND cc.provider = $3))
               AND r.pending_link_id IS NULL`,
-          [released, c.bookingId],
+          [released, c.bookingId, conferenceProvider],
         );
       }
     }
@@ -975,6 +992,7 @@ export class BookingService {
       hosts: SchedulingHost[];
       hostIds: string[];
       slot: Slot;
+      location: ResolvedLocation;
       attendee: AttendeeInput;
       responses: Responses;
       notes: string;
@@ -1004,7 +1022,7 @@ export class BookingService {
         new Date(p.slot.start),
         new Date(p.slot.end),
         status,
-        JSON.stringify(this.resolveLocation(p.event.location, p.responses)),
+        JSON.stringify(p.location),
         p.icalUid ?? `${uid}@marscal`,
         p.icalSequence,
         p.event.seatsPerSlot,

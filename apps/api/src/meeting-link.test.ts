@@ -25,7 +25,7 @@ describe.skipIf(!(await databaseAvailable()))("change a confirmed meeting link",
     listCalendars: async () => [{ externalId: "work", name: "Work", color: null, readOnly: false }],
     busy: async () => [],
     events: async () => [],
-    createEvent: async (_calendar, e) => {
+    upsertEvent: async (_calendar, e) => {
       events.set(e.icalUid, e.location);
       return e.icalUid;
     },

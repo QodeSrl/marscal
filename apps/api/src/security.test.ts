@@ -231,7 +231,7 @@ describe.skipIf(!(await databaseAvailable()))("slow calendars", () => {
           return [];
         },
         events: async () => [],
-        createEvent: async () => "e",
+        upsertEvent: async () => "e",
         deleteEvent: async () => {},
       }),
     });

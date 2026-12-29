@@ -263,8 +263,8 @@ export function registerHandlers(worker: JobWorker, deps: HandlerDeps): void {
     if (deps.config) await requireEmailAllowance(deps.db, deps.config);
     await deps.mailer.send(m);
   });
-  worker.register("calendar.sync", (p: { bookingId: string; action: "upsert" | "delete" }) =>
-    deps.calendars.syncBooking(p.bookingId, p.action),
+  worker.register("calendar.sync", (p: { bookingId: string; action: "upsert" | "delete" }, ctx) =>
+    deps.calendars.syncBooking(p.bookingId, p.action, ctx.jobId),
   );
   worker.register("webhook.deliver", async (p: Parameters<typeof deliverWebhook>[2]) => {
     if (deps.config?.cloud && !cloudAccess(deps.config, await loadCloudState(deps.db)).teamFeatures)

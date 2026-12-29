@@ -8,9 +8,10 @@ contain breaking changes.
 
 ### Fixed
 
-- Moving a confirmed Google Meet booking with the same guest, organiser and calendar
-  keeps the existing calendar event and meeting link. Guests receive an updated
-  invitation and are no longer prompted to add a second copy.
+- Moving a confirmed meeting with the same guest keeps each host's existing event
+  on Google Calendar, Microsoft 365 and CalDAV when the destination stays the same.
+  The organiser keeps the meeting link for Google Meet, Teams and Marscal video.
+  Guests receive an updated invitation and are no longer prompted to add a second copy.
 
 ## [0.1.1] - 2026-12-28
 
