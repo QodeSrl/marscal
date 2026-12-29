@@ -1,15 +1,15 @@
 import type { Invitation, InvitationsOverview, Team } from "@marscal/contracts";
 import { DateTime } from "luxon";
 import { type FormEvent, useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 import { ApiError, api } from "../../api";
 import { UsersTab } from "../../components/admin/UsersTab";
 import "../../components/admin/admin.css";
 import { Icon } from "../../components/icons";
+import { TeamAccessLink } from "../../components/TeamUpgrade";
 import {
   Alert,
   Button,
-  buttonClass,
   Dialog,
   Empty,
   ErrorNote,
@@ -249,13 +249,7 @@ function InvitationsList({
     <Alert
       tone="info"
       title={t("members.unavailableTitle")}
-      action={
-        cloud ? (
-          <Link className={buttonClass({ size: "sm" })} to="/app/billing">
-            {t("members.openBilling")}
-          </Link>
-        ) : undefined
-      }
+      action={cloud ? <TeamAccessLink fallbackLabel={t("members.openBilling")} /> : undefined}
     >
       {t("members.teamRequired")}
     </Alert>
@@ -456,9 +450,7 @@ function InviteDialog({
           title={t("members.unavailableTitle")}
           action={
             cloud ? (
-              <Link className={buttonClass({ size: "sm" })} to="/app/billing" onClick={onClose}>
-                {t("members.openBilling")}
-              </Link>
+              <TeamAccessLink fallbackLabel={t("members.openBilling")} onClick={onClose} />
             ) : undefined
           }
         >

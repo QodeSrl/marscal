@@ -57,6 +57,61 @@ describe("native video provider adapters", () => {
     expect(calls[1]?.url.endsWith("/events/conference-id")).toBe(true);
     expect(calls[1]?.body).toBeNull();
   });
+  it("retries a Google time change on the same event without sending a second invite", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({ id: "original", hangoutLink: "https://meet.google.com/abc-defg-hij" }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const provider = new GoogleCalendarClient(
+      { clientId: "test", clientSecret: "secret" },
+      credentials(),
+      async () => {},
+    );
+    const move = () => provider.createConference("a@example.com", event, "new", "original", true);
+    await expect(move()).rejects.toThrow("503");
+    expect(await move()).toEqual({
+      externalId: "original",
+      joinUrl: "https://meet.google.com/abc-defg-hij",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [url, init] of fetchMock.mock.calls) {
+      expect(url).toContain(
+        "/calendars/a%40example.com/events/original?sendUpdates=none&conferenceDataVersion=1",
+      );
+      expect(init.method).toBe("PATCH");
+      expect(JSON.parse(init.body)).toEqual({
+        summary: event.title,
+        start: { dateTime: event.start.toISOString() },
+        end: { dateTime: event.end.toISOString() },
+      });
+    }
+  });
+  it("creates a replacement if the inherited Google event is gone and only polls it while pending", async () => {
+    const methods: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      methods.push(init.method ?? "GET");
+      if (init.method === "PATCH") return new Response(null, { status: 410 });
+      if (init.method === "POST") return Response.json({ id: JSON.parse(String(init.body)).id });
+      return Response.json({
+        id: _url.split("/").at(-1),
+        hangoutLink: "https://meet.google.com/abc-defg-hij",
+      });
+    });
+    const provider = new GoogleCalendarClient(
+      { clientId: "test", clientSecret: "secret" },
+      credentials(),
+      async () => {},
+    );
+    const created = await provider.createConference("work", event, "new", "gone", true);
+    expect(created.joinUrl).toBeNull();
+    const ready = await provider.createConference("work", event, "new", created.externalId, true);
+    expect(ready.externalId).toBe(created.externalId);
+    expect(ready.joinUrl).toBe("https://meet.google.com/abc-defg-hij");
+    expect(methods).toEqual(["PATCH", "POST", "GET"]);
+  });
   it("recovers an already-created Google event after a lost response", async () => {
     const fetchMock = vi
       .fn()
@@ -104,6 +159,24 @@ describe("native video provider adapters", () => {
     });
     await provider.createConference("work", event, "booking-1", "teams-event");
     expect(fetchMock.mock.calls[1]?.[0]).toContain("/me/events/teams-event");
+    const updated = await provider.createConference(
+      "work",
+      event,
+      "booking-2",
+      "teams-event",
+      true,
+    );
+    expect(updated.externalId).toBe("teams-event");
+    expect(updated.joinUrl).toContain("teams.microsoft.com");
+    const [url, init] = fetchMock.mock.calls[2] ?? [];
+    expect(url).toContain("/me/events/teams-event");
+    expect(init.method).toBe("PATCH");
+    // The Teams join information is part of the body and must stay intact.
+    expect(JSON.parse(init.body)).toEqual({
+      subject: event.title,
+      start: { dateTime: "2027-01-11T09:00:00.000", timeZone: "UTC" },
+      end: { dateTime: "2027-01-11T10:00:00.000", timeZone: "UTC" },
+    });
   });
 });
 
@@ -123,7 +196,7 @@ describe.skipIf(!dbUp)("conference creation through the booking outbox", () => {
     ],
     busy: async () => [],
     events: async () => [],
-    createEvent: async () => {
+    upsertEvent: async () => {
       mirrors++;
       return "mirror";
     },

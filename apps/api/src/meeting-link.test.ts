@@ -19,20 +19,25 @@ describe.skipIf(!(await databaseAvailable()))("change a confirmed meeting link",
   let guest: ReturnType<typeof client>;
   let pending = false;
   const events = new Map<string, string>();
+  const moves: { id: string; start: Date; end: Date }[] = [];
   const calls: { key: string; existing?: string }[] = [];
   const provider: CalendarClient = {
     listCalendars: async () => [{ externalId: "work", name: "Work", color: null, readOnly: false }],
     busy: async () => [],
     events: async () => [],
-    createEvent: async (_calendar, e) => {
+    upsertEvent: async (_calendar, e) => {
       events.set(e.icalUid, e.location);
       return e.icalUid;
     },
     deleteEvent: async (_calendar, id) => {
       events.delete(id);
     },
-    createConference: async (_calendar, _event, key, existing) => {
+    createConference: async (_calendar, event, key, existing, reschedule) => {
       calls.push({ key, existing });
+      if (reschedule && existing && events.has(existing)) {
+        moves.push({ id: existing, start: event.start, end: event.end });
+        return { externalId: existing, joinUrl: events.get(existing) ?? null };
+      }
       const externalId = `room-${key}`;
       const joinUrl = pending ? null : `https://meet.google.com/${key}`;
       events.set(externalId, joinUrl ?? "pending");
@@ -58,6 +63,7 @@ describe.skipIf(!(await databaseAvailable()))("change a confirmed meeting link",
   beforeEach(() => {
     pending = false;
     calls.length = 0;
+    moves.length = 0;
   });
 
   async function book(
@@ -103,6 +109,99 @@ describe.skipIf(!(await databaseAvailable()))("change a confirmed meeting link",
     );
     await h.drain();
   }
+
+  it("moves the current Meet event and the guest invite when a proposed time is accepted", async () => {
+    const b = await book(9, { location: meet }, 1, "30");
+    // The host may already have replaced the first room.
+    expect((await change(await read(b.uid))).status).toBe(202);
+    await h.drain();
+    const before = await read(b.uid);
+    const id = `room-${calls.at(-1)?.key}`;
+    const start = `${upcomingMonday()}T12:30:00Z`;
+    const offer = await host("POST", `/api/bookings/${b.uid}/proposal`, { starts: [start] });
+    expect(offer.status).toBe(204);
+    await h.drain();
+    h.mailer.sent.length = 0;
+    calls.length = 0;
+    const moved = await guest("POST", `/api/public/bookings/${b.uid}/proposal/accept`, {
+      token: b.manageToken,
+      start,
+    });
+    expect(moved.status).toBe(200);
+    expect(calls).toEqual([]);
+    await h.drain();
+    const after = await read(moved.body.uid);
+    expect(calls).toEqual([{ key: after.uid, existing: id }]);
+    expect(moves).toEqual([{ id, start: new Date(start), end: new Date(after.endAt) }]);
+    expect(after.location).toEqual(before.location);
+    expect(events.get(id)).toBe(before.location.value);
+    const mail = h.mailer.sent.filter((m) => m.to === "guest@example.com");
+    expect(mail).toHaveLength(1);
+    expect(mail[0]?.ics?.method).toBe("REQUEST");
+    const ics = mail[0]?.ics?.content.replace(/\r\n /g, "");
+    expect(ics).toContain(`UID:${b.uid}@marscal`);
+    expect(after.icalSequence).toBeGreaterThan(before.icalSequence);
+    expect(ics).toContain(`SEQUENCE:${after.icalSequence}`);
+    expect(ics).toContain(`DTSTART:${start.replace(/[-:]/g, "")}`);
+    expect(ics).toContain(`LOCATION:${before.location.value}`);
+    expect(h.mailer.sent.find((m) => m.to === "host@example.com")?.ics).toBeUndefined();
+    expect((await host("POST", `/api/bookings/${after.uid}/cancel`, {})).status).toBe(204);
+    await h.drain();
+    expect(events.has(id)).toBe(false);
+  });
+
+  it("keeps the reference through successive moves and replaces it if Google lost the event", async () => {
+    const b = await book(10, { location: meet }, 1, "30");
+    const { eventTypeId } = await read(b.uid);
+    const move = async (before: BookingCreated, time: string) => {
+      const result = await guest("POST", "/api/public/bookings", {
+        eventTypeId,
+        start: `${upcomingMonday()}T${time}:00Z`,
+        rescheduleUid: before.uid,
+        manageToken: before.manageToken,
+      });
+      expect(result.status).toBe(201);
+      return result.body as BookingCreated;
+    };
+    const next = await move(b, "11:30");
+    const last = await move(next, "12:30");
+    await h.drain();
+    expect(moves.map((m) => m.id)).toEqual([`room-${b.uid}`]);
+    expect((await read(last.uid)).location.value).toBe(events.get(`room-${b.uid}`));
+    events.delete(`room-${b.uid}`);
+    const replacement = await move(last, "13:30");
+    await h.drain();
+    const id = `room-${replacement.uid}`;
+    expect((await read(replacement.uid)).location.value).toBe(events.get(id));
+    expect((await host("POST", `/api/bookings/${replacement.uid}/cancel`, {})).status).toBe(204);
+    await h.drain();
+    expect(events.has(id)).toBe(false);
+  });
+
+  it("never passes a previous guest's room to a different booker", async () => {
+    const b = await book(11, { location: meet }, 1, "30");
+    const before = await read(b.uid);
+    const result = await guest("POST", "/api/public/bookings", {
+      eventTypeId: before.eventTypeId,
+      start: `${upcomingMonday()}T14:30:00Z`,
+      rescheduleUid: b.uid,
+      manageToken: b.manageToken,
+      attendee: { name: "Other", email: "other@example.com", timezone: "UTC" },
+    });
+    expect(result.status).toBe(201);
+    await h.drain();
+    expect(moves).toEqual([]);
+    expect((await read(result.body.uid)).location.value).not.toBe(before.location.value);
+    expect(events.has(`room-${b.uid}`)).toBe(false);
+    const view = await guest(
+      "GET",
+      `/api/public/bookings/${result.body.uid}?token=${result.body.manageToken}`,
+    );
+    expect(view.body.rescheduled).toBe(false);
+    const invite = h.mailer.sent.find((mail) => mail.to === "other@example.com");
+    expect(invite?.html).toContain("Add to calendar");
+    expect(invite?.ics?.content).toContain(`UID:${result.body.uid}@marscal`);
+  });
 
   it("keeps the original link until Meet is ready and updates one occurrence, its invite and its calendar", async () => {
     const booking = await book(9, { recurrence: { interval: "week", maxCount: 3 } }, 2);

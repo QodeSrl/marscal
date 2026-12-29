@@ -208,6 +208,7 @@ export function bookingEmails(
     reason?: string;
     by?: "attendee" | "host" | "system" | "self";
     offerFor?: "booking" | "request";
+    newInvitation?: boolean;
     proposal?: ProposalDetails;
   },
   b: BookingDetails,
@@ -227,6 +228,7 @@ export function bookingEmails(
   if ((event.type === "seat_added" || event.type === "attendee_added") && one?.cancelledAt)
     return out;
   const attendees = activeAttendees(b);
+  const firstInvitation = event.newInvitation || event.offerFor === "request";
   const subjectVars = { title: b.eventType?.title ?? b.title };
   const organizer = b.hosts.find((h) => h.isOrganizer) ?? b.hosts[0];
   const icsBase = { instanceName: ctx.instanceName, publicUrl: ctx.publicUrl };
@@ -306,8 +308,8 @@ export function bookingEmails(
       action = { label: t("action_join"), url: b.location.value };
       links.push(manage);
     } else if (opts.action === "manage") {
-      // A confirmed meeting leads with the calendar; a request leads with managing it.
-      if (status === "confirmed") {
+      // The attached update already moves an existing invitation. A manual import can duplicate it.
+      if (status === "confirmed" && (event.type !== "rescheduled" || firstInvitation)) {
         action = { label: t("action_add_calendar"), url: icsUrl(ctx, b, a) };
         links.push(manage);
       } else action = manage;
@@ -579,9 +581,13 @@ export function bookingEmails(
       });
       break;
     case "rescheduled":
-      // For the guest of a request this is the confirmation they were waiting for.
       for (const a of attendees)
-        if (event.offerFor === "request")
+        if (b.status === "pending")
+          toAttendee(a, "requested_subject", "requested_heading", {
+            intro: t("requested_body", { host: organizer?.name ?? "" }),
+            action: "manage",
+          });
+        else if (firstInvitation)
           toAttendee(a, "confirmed_subject", "confirmed_heading", {
             intro: t("booked_body"),
             ics: "REQUEST",

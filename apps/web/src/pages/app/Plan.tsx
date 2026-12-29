@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { api } from "../../api";
+import { Icon } from "../../components/icons";
 import {
   Alert,
   Badge,
@@ -10,8 +11,6 @@ import {
   buttonClass,
   Card,
   ErrorNote,
-  Field,
-  Input,
   KeyValue,
   Segmented,
   Skeleton,
@@ -22,10 +21,11 @@ import {
   useToast,
 } from "../../components/ui";
 import { plural, useT } from "../../i18n";
-import { useMe } from "../../session";
+import { useMe, useSession } from "../../session";
 import { CheckoutReview } from "./CheckoutReview";
 import { CompanyBillingCard } from "./Company";
 import "../../components/organisation.css";
+import "./upgrade.css";
 
 /** Organisation › Billing (cloud only): the plan, the billing preference and invoice details. */
 export function PlanPage() {
@@ -42,8 +42,8 @@ function Billing() {
   const me = useMe();
   const { data, error, setData, reload } = useLoad(() => api.cloud());
   const [preference, setPreference] = useState<BillingInterval>();
-  const [seats, setSeats] = useState<string>();
-  const [params] = useSearchParams();
+  const { refresh } = useSession();
+  const [params, setParams] = useSearchParams();
   const [returned, setReturned] = useState(params.get("checkout") === "return");
   const [offerCompanySetup, setOfferCompanySetup] = useState(returned);
   const action = useAction();
@@ -70,6 +70,22 @@ function Billing() {
     };
   }, [awaitingPayment, action.busy, setData]);
 
+  // Refresh the navigation only if the latest order changed upgrade availability.
+  const available =
+    data &&
+    !!data.payments?.checkoutEnabled &&
+    data.status !== "team" &&
+    data.payments.quantity === null &&
+    !awaitingPayment;
+  useEffect(() => {
+    if (
+      available !== undefined &&
+      me.canUpgradeTeam !== undefined &&
+      available !== me.canUpgradeTeam
+    )
+      void refresh().catch(() => {});
+  }, [available, me.canUpgradeTeam, refresh]);
+
   if (error && !data)
     return (
       <div className="org-billing">
@@ -81,14 +97,11 @@ function Billing() {
   const plan = data;
   const payments = plan.payments;
   const locked = payments?.quantity != null;
-  const interval = locked ? plan.billingInterval : (preference ?? plan.billingInterval);
+  const interval = payments ? plan.billingInterval : (preference ?? plan.billingInterval);
   const minimum = Math.max(1, plan.memberCount + plan.pendingInvitations);
-  const quantity = payments ? (payments.quantity ?? Number(seats ?? minimum)) : plan.memberCount;
-  const validQuantity =
-    !!payments &&
-    Number.isSafeInteger(quantity) &&
-    quantity >= minimum &&
-    quantity <= payments.maxQuantity;
+  const quantity = payments?.quantity ?? plan.memberCount;
+  const included = plan.status === "team" && !locked;
+  const showPricing = !included && (locked || !payments);
   const order = { revision: plan.revision, billingInterval: plan.billingInterval, quantity };
   const unit = interval === "year" ? plan.annualUnitCents : plan.monthlyUnitCents;
   const money = (cents: number) =>
@@ -105,19 +118,32 @@ function Billing() {
   const date = (iso: string) =>
     DateTime.fromISO(iso, { zone: me.timezone }).toFormat("d LLLL yyyy, HH:mm ZZZZ");
   const resume = payments?.status === "checkout" && !awaitingPayment;
-  const reviewOrder =
-    payments?.checkoutEnabled &&
-    validQuantity &&
-    interval === plan.billingInterval &&
-    (!locked || (resume && payments.orderAvailable));
+  const newOrder = !!payments && available;
+  const canResume =
+    resume &&
+    payments.checkoutEnabled &&
+    payments.orderAvailable &&
+    locked &&
+    quantity >= minimum &&
+    quantity <= payments.maxQuantity;
+  const reviewing =
+    params.get("upgrade") === "1" && (canResume || (newOrder && minimum <= payments.maxQuantity));
+
+  function showUpgrade(open: boolean) {
+    const next = new URLSearchParams(params);
+    next.delete("checkout");
+    if (open) next.set("upgrade", "1");
+    else next.delete("upgrade");
+    setParams(next, { replace: true });
+    action.setError(undefined);
+  }
 
   async function changeInterval() {
     const saved = await action.run(async () => {
       if (
         !(await confirm({
           title: t("billing.reviewTitle"),
-          message: t(payments ? "billing.reviewSeats" : "plan.review", {
-            count: quantity,
+          message: t("plan.review", {
             total: money(quantity * unit),
             interval: t(`plan.${interval}`),
           }),
@@ -136,9 +162,17 @@ function Billing() {
   }
 
   async function openStripe(request?: CheckoutRequest) {
-    const link = await action.run(() => (request ? api.checkout(request) : api.billingPortal()));
+    const link = await action.run(async () => {
+      try {
+        return await (request ? api.checkout(request) : api.billingPortal());
+      } catch (error) {
+        // A checkout failure may still leave a resumable order. Keep the dialog
+        // busy until Billing knows which choices the server has locked.
+        await reload();
+        throw error;
+      }
+    });
     if (link) window.location.assign(link.url);
-    else await reload();
   }
 
   async function discard() {
@@ -166,7 +200,7 @@ function Billing() {
   return (
     <div className="org-billing">
       <ErrorNote error={error} onRetry={() => void reload()} />
-      <ErrorNote error={action.error} />
+      {!reviewing && <ErrorNote error={action.error} />}
       {payments?.test && <Alert tone="neutral">{t("billing.testOnly")}</Alert>}
       {offerCompanySetup &&
         plan.teamFeatures &&
@@ -189,12 +223,56 @@ function Billing() {
         )}
       {plan.status === "expired" && <Alert tone="warning">{t("plan.expired")}</Alert>}
 
-      <section className="card org-plan" aria-label={t("billing.summary")}>
+      {newOrder &&
+        (minimum > payments.maxQuantity ? (
+          <Alert tone="warning">
+            {t("billing.seatLimitReached", { max: payments.maxQuantity })}
+          </Alert>
+        ) : (
+          <section className="upgrade-team" aria-label={t("nav.upgradeTeam")}>
+            <div className="upgrade-offer">
+              <span className="overline">
+                <Icon name="users" size={16} />
+                {t("billing.team")}
+              </span>
+              <h2>{t("billing.teamHeading")}</h2>
+              <p>{t("billing.teamBenefits")}</p>
+            </div>
+            <div className="upgrade-action">
+              <p>
+                <strong>{money(plan.monthlyUnitCents)}</strong> {t("billing.perMemberMonth")}
+              </p>
+              <p className="small">
+                {t("billing.orYearly", { price: money(plan.annualUnitCents) })}
+              </p>
+              <Button
+                iconEnd="arrowRight"
+                size="lg"
+                onClick={() => showUpgrade(true)}
+                disabled={action.busy}
+              >
+                {t("nav.upgradeTeam")}
+              </Button>
+              {plan.canStartTrial && minimum <= payments.trialMaxQuantity && (
+                <span className="small">{t("billing.trialAvailable")}</span>
+              )}
+            </div>
+          </section>
+        ))}
+
+      <section
+        className={`card org-plan${showPricing ? "" : " org-plan-current"}`}
+        aria-label={t("billing.summary")}
+      >
         <div className="org-plan-main">
           <span className="overline">{t("billing.currentPlan")}</span>
           <div className="org-plan-title">
             <h2>{t(`plan.status.${plan.status}`)}</h2>
-            {plan.teamFeatures && <StatusDot tone="success">{t("billing.active")}</StatusDot>}
+            {plan.teamFeatures && (
+              <StatusDot tone="success">
+                {t(included ? "billing.included" : "billing.active")}
+              </StatusDot>
+            )}
           </div>
           <p className="muted">
             {t(plan.teamFeatures ? "billing.teamIncludes" : "plan.freePersonal")}
@@ -225,86 +303,74 @@ function Billing() {
                     },
                   ]
                 : []),
-              {
-                label: t("billing.preferenceLabel"),
-                value: t(plan.billingInterval === "year" ? "billing.yearly" : "billing.monthly"),
-              },
+              ...(showPricing
+                ? [
+                    {
+                      label: t("billing.preferenceLabel"),
+                      value: t(
+                        plan.billingInterval === "year" ? "billing.yearly" : "billing.monthly",
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
         </div>
 
-        <div className="org-plan-price">
-          {!locked && (
-            <Segmented
-              value={interval}
-              onChange={setPreference}
-              label={t("plan.interval")}
-              options={[
-                { value: "month", label: t("billing.monthly"), disabled: action.busy },
-                { value: "year", label: t("billing.yearly"), disabled: action.busy },
-              ]}
-            />
-          )}
-          {payments && !locked && (
-            <Field
-              label={t("billing.seats")}
-              hint={t("billing.seatHint", { count: minimum })}
-              error={
-                minimum > payments.maxQuantity
-                  ? t("billing.seatLimitReached", { max: payments.maxQuantity })
-                  : !validQuantity
-                    ? t("billing.seatRange", { min: minimum, max: payments.maxQuantity })
-                    : undefined
-              }
-            >
-              <Input
-                type="number"
-                step={1}
-                min={minimum}
-                max={payments.maxQuantity}
-                value={seats ?? minimum}
-                disabled={action.busy}
-                onChange={(e) => setSeats(e.target.value)}
-                invalid={!validQuantity}
+        {showPricing && (
+          <div className="org-plan-price">
+            {!locked && (
+              <Segmented
+                value={interval}
+                onChange={setPreference}
+                label={t("plan.interval")}
+                options={[
+                  { value: "month", label: t("billing.monthly"), disabled: action.busy },
+                  { value: "year", label: t("billing.yearly"), disabled: action.busy },
+                ]}
               />
-            </Field>
-          )}
-          <div className="org-price">
-            <span className="org-price-label">{t("billing.teamPriceLabel")}</span>
-            <span className="org-price-row">
-              <span className="org-price-value">
-                {money(interval === "year" ? unit / 12 : unit)}
+            )}
+            <div className="org-price">
+              <span className="org-price-label">{t("billing.teamPriceLabel")}</span>
+              <span className="org-price-row">
+                <span className="org-price-value">
+                  {money(interval === "year" ? unit / 12 : unit)}
+                </span>
+                <span className="org-price-unit">{t("billing.perMemberMonth")}</span>
               </span>
-              <span className="org-price-unit">{t("billing.perMemberMonth")}</span>
-            </span>
+            </div>
+            {(locked || plan.memberCount > 0) && <p className="small muted">{price}</p>}
+            {plan.status === "personal" && !locked && (
+              <p className="small muted">{t("billing.teamPrice")}</p>
+            )}
+            {canResume && (
+              <Button
+                variant="primary"
+                iconEnd="arrowRight"
+                onClick={() => showUpgrade(true)}
+                disabled={action.busy}
+              >
+                {t("billing.resume")}
+              </Button>
+            )}
+            {resume && (
+              <Button disabled={action.busy} onClick={() => void discard()}>
+                {t("billing.discard")}
+              </Button>
+            )}
+            {interval !== plan.billingInterval && (
+              <Button loading={action.busy} onClick={() => void changeInterval()}>
+                {t("billing.saveInterval")}
+              </Button>
+            )}
           </div>
-          {(locked || (payments ? validQuantity : plan.memberCount > 0)) && (
-            <p className="small muted">{price}</p>
-          )}
-          {plan.status === "personal" && !locked && (
-            <p className="small muted">{t("billing.teamPrice")}</p>
-          )}
-          {resume && (
-            <Button disabled={action.busy} onClick={() => void discard()}>
-              {t("billing.discard")}
-            </Button>
-          )}
-          {interval !== plan.billingInterval && (
-            <Button
-              disabled={!!payments && !validQuantity}
-              loading={action.busy}
-              onClick={() => void changeInterval()}
-            >
-              {t("billing.saveInterval")}
-            </Button>
-          )}
-        </div>
+        )}
       </section>
 
       {plan.status === "trial" && payments?.status !== "trialing" && (
         <Alert tone="neutral">{t("billing.legacyTrial")}</Alert>
       )}
-      {payments && !payments.checkoutEnabled && (!locked || resume) && (
+      {payments && !included && !payments.checkoutEnabled && (!locked || resume) && (
         <Alert tone="neutral">{t("billing.paused")}</Alert>
       )}
       {resume && payments.checkoutEnabled && !payments.orderAvailable && (
@@ -322,68 +388,73 @@ function Billing() {
       {(payments?.status === "active" || payments?.status === "trialing") && !plan.teamFeatures && (
         <Alert tone="warning">{t("billing.verifying")}</Alert>
       )}
-      {payments && reviewOrder && (
+      {payments && reviewing && (
         <CheckoutReview
-          key={`${plan.revision}:${interval}:${quantity}`}
-          order={order}
-          price={price}
+          key={`${plan.revision}:${minimum}:${payments.status}`}
+          plan={plan}
           payments={payments}
-          canStartTrial={plan.canStartTrial}
+          minimum={minimum}
+          money={money}
           busy={action.busy}
+          error={action.error}
+          clearError={() => action.setError(undefined)}
+          onClose={() => showUpgrade(false)}
           onCheckout={(request) => void openStripe(request)}
         />
       )}
 
-      <div className="grid-2 org-billing-grid">
-        <CompanyBillingCard stripe={!!payments} />
-        <Card
-          title={t("plan.paymentsTitle")}
-          description={payments && t("billing.portalDetails")}
-          actions={payments?.test ? <Badge>{t("billing.sandbox")}</Badge> : undefined}
-          className="org-payments-card"
-        >
-          {payments ? (
-            <div className="stack">
-              {payments.status === "trialing" && plan.trialEndsAt && plan.teamFeatures && (
-                <p>
-                  {t(payments.cancelAtEnd ? "billing.trialCanceled" : "billing.trialCharge", {
-                    date: date(plan.trialEndsAt),
-                  })}
-                </p>
-              )}
-              {payments.status === "active" && payments.paidUntil && plan.teamFeatures && (
-                <p>
-                  {t(payments.cancelAtEnd ? "billing.ends" : "billing.paidUntil", {
-                    date: date(payments.paidUntil),
-                  })}
-                </p>
-              )}
-              {!payments.portalAvailable && (
-                <p className="small muted">{t("billing.noInvoices")}</p>
-              )}
-              <div className="row">
-                {payments.portalAvailable && (
-                  <Button loading={action.busy} onClick={() => void openStripe()}>
-                    {t("billing.manage")}
-                  </Button>
+      {(!payments || locked || payments.portalAvailable || payments.orderAvailable) && (
+        <div className="grid-2 org-billing-grid">
+          <CompanyBillingCard stripe={!!payments} />
+          <Card
+            title={t("plan.paymentsTitle")}
+            description={payments && t("billing.portalDetails")}
+            actions={payments?.test ? <Badge>{t("billing.sandbox")}</Badge> : undefined}
+            className="org-payments-card"
+          >
+            {payments ? (
+              <div className="stack">
+                {payments.status === "trialing" && plan.trialEndsAt && plan.teamFeatures && (
+                  <p>
+                    {t(payments.cancelAtEnd ? "billing.trialCanceled" : "billing.trialCharge", {
+                      date: date(plan.trialEndsAt),
+                    })}
+                  </p>
                 )}
-                {locked && (
-                  <Button icon="refresh" loading={action.busy} onClick={() => void sync()}>
-                    {t("billing.refresh")}
-                  </Button>
+                {payments.status === "active" && payments.paidUntil && plan.teamFeatures && (
+                  <p>
+                    {t(payments.cancelAtEnd ? "billing.ends" : "billing.paidUntil", {
+                      date: date(payments.paidUntil),
+                    })}
+                  </p>
                 )}
-                {payments.orderAvailable && (
-                  <a className={buttonClass({})} href={api.billingOrderUrl} download>
-                    {t("billing.orderDownload")}
-                  </a>
+                {!payments.portalAvailable && (
+                  <p className="small muted">{t("billing.noInvoices")}</p>
                 )}
+                <div className="row">
+                  {payments.portalAvailable && (
+                    <Button loading={action.busy} onClick={() => void openStripe()}>
+                      {t("billing.manage")}
+                    </Button>
+                  )}
+                  {locked && (
+                    <Button icon="refresh" loading={action.busy} onClick={() => void sync()}>
+                      {t("billing.refresh")}
+                    </Button>
+                  )}
+                  {payments.orderAvailable && (
+                    <a className={buttonClass({})} href={api.billingOrderUrl} download>
+                      {t("billing.orderDownload")}
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-          ) : (
-            <p className="small muted">{t("billing.paymentsPending")}</p>
-          )}
-        </Card>
-      </div>
+            ) : (
+              <p className="small muted">{t("billing.paymentsPending")}</p>
+            )}
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

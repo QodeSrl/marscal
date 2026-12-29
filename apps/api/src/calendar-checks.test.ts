@@ -253,7 +253,7 @@ describe.skipIf(!(await databaseAvailable()))("background check of connected acc
           return [];
         },
         events: async (calendarId, range) => events(calendarId, range.end <= Date.now()),
-        createEvent: async () => "event",
+        upsertEvent: async () => "event",
         deleteEvent: async () => {},
       }),
     });

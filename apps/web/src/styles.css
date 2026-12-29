@@ -3097,6 +3097,10 @@ body:has(.app) .save-capsule {
   flex: 1;
   min-height: 16px;
 }
+.sidebar .team-upgrade {
+  flex: none;
+  margin-top: var(--space-16);
+}
 .sidebar-divider {
   flex: none;
   height: 1px;
@@ -3739,6 +3743,11 @@ body:has(.app) .save-capsule {
     display: none;
   }
   .search-trigger .kbd {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .mobile-bar:has(.team-upgrade) .wordmark .name {
     display: none;
   }
 }

@@ -101,6 +101,63 @@ describe.skipIf(!(await databaseAvailable()))("shared service, billing", () => {
     return res.statusCode;
   }
 
+  it("offers a new order only to an eligible administrator in the current workspace", async () => {
+    const email = "owner@included.test";
+    const attempts = fake.requests.length;
+    const included = await member(email);
+    const other = await member("owner@other.test");
+    const me = async () => (await included.request("GET", "/api/me")).body;
+    expect((await me()).canUpgradeTeam).toBe(true);
+    const { revision } = await included.plan();
+    await owner.query(
+      `UPDATE cloud_settings SET team_access_until=now()+interval '1 day'
+       WHERE workspace_id=marscal_shared.resolve('email',$1)`,
+      [email],
+    );
+    expect((await me()).canUpgradeTeam).toBe(false);
+    expect((await other.request("GET", "/api/me")).body.canUpgradeTeam).toBe(true);
+    await owner.query(
+      `UPDATE cloud_settings SET stripe_account='acct_other'
+       WHERE workspace_id=marscal_shared.resolve('email',$1)`,
+      ["owner@other.test"],
+    );
+    expect((await other.request("GET", "/api/me")).body.canUpgradeTeam).toBe(false);
+    const plan = await included.plan();
+    expect(plan).toMatchObject({
+      status: "team",
+      canStartTrial: false,
+      payments: { checkoutEnabled: false },
+    });
+    for (const trial of [true, false]) {
+      const result = await included.request("POST", "/api/cloud/checkout", {
+        acceptance,
+        quantity: 1,
+        trial,
+        billingInterval: "month",
+        revision,
+      });
+      expect(result).toMatchObject({ status: 409, body: { error: "team_included" } });
+    }
+    expect(await included.plan()).toEqual(plan);
+    expect(fake.requests).toHaveLength(attempts);
+    await owner.query(
+      `UPDATE cloud_settings SET team_access_until=now()-interval '1 day'
+       WHERE workspace_id=marscal_shared.resolve('email',$1)`,
+      [email],
+    );
+    expect((await me()).canUpgradeTeam).toBe(true);
+    await owner.query(
+      `INSERT INTO instance_settings (workspace_id, key, value)
+       VALUES (marscal_shared.resolve('email',$1), 'general', '{"requireTwoFactor":true}')
+       ON CONFLICT (workspace_id, key) DO UPDATE SET value=excluded.value`,
+      [email],
+    );
+    expect(await me()).toMatchObject({
+      security: { enrollmentRequired: true },
+      canUpgradeTeam: false,
+    });
+  });
+
   it("caps trial invitations at the smaller of the trial and checkout allowances", async () => {
     const trial = await member("owner@trial.test");
     expect((await trial.request("POST", "/api/cloud/trial")).status).toBe(409);

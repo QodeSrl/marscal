@@ -1,14 +1,14 @@
 import type { AuthenticationOverview, SsoProvider } from "@marscal/contracts";
 import { type ReactNode, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { ApiError, api } from "../../api";
 import { type TFunction, useT } from "../../i18n";
 import { useMe, useSession } from "../../session";
 import { Icon } from "../icons";
+import { TeamAccessLink } from "../TeamUpgrade";
 import {
   Alert,
   Button,
-  buttonClass,
   Card,
   CodeInput,
   CopyButton,
@@ -701,11 +701,7 @@ export function AuthenticationTab() {
           <Alert
             tone="info"
             title={t("auth.teamRequiredTitle")}
-            action={
-              <Link className={buttonClass({ size: "sm" })} to="/app/billing">
-                {t("plan.title")}
-              </Link>
-            }
+            action={<TeamAccessLink fallbackLabel={t("plan.title")} />}
           >
             {t("auth.teamRequired")}
           </Alert>

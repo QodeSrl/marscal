@@ -98,16 +98,20 @@ export class CalendarService {
     });
   }
 
-  private async markError(connectionId: string, err: unknown): Promise<void> {
+  private async markError(
+    connectionId: string,
+    err: unknown,
+    q: Queryable = this.db,
+  ): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
-    await this.db.query(
+    await q.query(
       "UPDATE calendar_connections SET status = 'error', last_error = $2, failing_since = COALESCE(failing_since, now()) WHERE id = $1",
       [connectionId, message.slice(0, 500)],
     );
   }
 
-  private async markOk(connectionId: string): Promise<void> {
-    await this.db.query(
+  private async markOk(connectionId: string, q: Queryable = this.db): Promise<void> {
+    await q.query(
       `UPDATE calendar_connections
           SET status = 'ok', last_error = NULL, last_synced_at = now(), failing_since = NULL, alerted_at = NULL
         WHERE id = $1 AND (status <> 'ok' OR last_synced_at IS NULL OR last_synced_at < now() - interval '1 minute')`,
@@ -504,6 +508,7 @@ export class CalendarService {
         },
         change?.requestId ?? b.uid,
         row.existing_id ?? undefined,
+        !change && !!b.rescheduledFrom && !!row.existing_id,
       ),
       15000,
     );
@@ -512,6 +517,13 @@ export class CalendarService {
         `INSERT INTO booking_references (booking_id, calendar_id, external_id, is_conference, pending_link_id)
          VALUES ($1, $2, $3, $4, $5)`,
         [b.id, row.calendar_id, conference.externalId, !change, change?.requestId ?? null],
+      );
+    } else if (row.existing_id !== conference.externalId) {
+      // The provider no longer had the event we inherited from the previous booking.
+      await tx.query(
+        `UPDATE booking_references SET external_id = $3
+          WHERE booking_id = $1 AND calendar_id = $2 AND is_conference AND external_id = $4`,
+        [b.id, row.calendar_id, conference.externalId, row.existing_id],
       );
     }
     if (!conference.joinUrl) return null;
@@ -547,9 +559,8 @@ export class CalendarService {
     }
     if (!value) return "pending";
 
-    // Ordinary sync retires the old room and any mirror after the swap.
-    await tx.query(
-      "UPDATE booking_references SET is_conference = false WHERE booking_id = $1 AND is_conference",
+    const retired = await tx.query<{ id: string }>(
+      "UPDATE booking_references SET is_conference = false WHERE booking_id = $1 AND is_conference RETURNING id",
       [bookingId],
     );
     if (change.calendarId) {
@@ -557,6 +568,15 @@ export class CalendarService {
         "UPDATE booking_references SET is_conference = true, pending_link_id = NULL WHERE pending_link_id = $1",
         [requestId],
       );
+    }
+    // The old room is now pending removal for this request. Never re-use it as a mirror.
+    if (retired.rows[0]) {
+      const referenceId = retired.rows[0].id;
+      await tx.query("UPDATE booking_references SET pending_link_id = $2 WHERE id = $1", [
+        referenceId,
+        requestId,
+      ]);
+      await enqueue(tx, "calendar.discard_room", { referenceId });
     }
     await tx.query(
       `UPDATE bookings SET location = $2, link_change_id = NULL, ical_sequence = ical_sequence + 1,
@@ -609,32 +629,51 @@ export class CalendarService {
   }
 
   /** Job handler: mirrors a booking into each host's destination calendar. */
-  async syncBooking(bookingId: string, action: "upsert" | "delete"): Promise<void> {
-    await this.deleteReferences(bookingId, action === "upsert");
-    if (action === "delete") return;
-    const b = await loadBookingDetails(this.db, bookingId);
-    if (b?.status !== "accepted") return;
+  async syncBooking(bookingId: string, action: "upsert" | "delete", jobId: string): Promise<void> {
+    // Serialize writes with moves, link changes and other workers. Commit successful hosts
+    // and their provider IDs even when another host needs a retry.
+    const failures =
+      action === "delete"
+        ? await this.deleteReferences(bookingId)
+        : await withTx(this.db, async (tx) => {
+            await tx.query("SELECT id FROM bookings WHERE id = $1 FOR UPDATE", [bookingId]);
+            const b = await loadBookingDetails(tx, bookingId);
+            if (b?.status !== "accepted") return [];
+            return this.syncHosts(tx, b, jobId);
+          });
+    if (failures.length) throw new Error(`calendar sync failed: ${failures.join("; ")}`);
+  }
 
-    const { rows } = await this.db.query<
+  private async syncHosts(tx: Queryable, b: BookingDetails, jobId: string): Promise<string[]> {
+    const bookingId = b.id;
+    const { rows } = await tx.query<
       ConnectionRow & {
         calendar_id: string;
         external_calendar_id: string;
         read_only: boolean;
-        host_id: string;
         timezone: string;
+        ref_id: string | null;
+        external_id: string | null;
+        is_conference: boolean | null;
       }
     >(
       `SELECT cc.id, cc.user_id, cc.provider, cc.credentials, c.id AS calendar_id, c.external_id AS external_calendar_id,
-              c.read_only, u.id AS host_id, u.timezone
+              c.read_only, u.timezone, r.id AS ref_id, r.external_id, r.is_conference
          FROM booking_hosts h
          JOIN users u ON u.id = h.user_id
          JOIN calendars c ON c.id = u.destination_calendar_id
-         JOIN calendar_connections cc ON cc.id = c.connection_id
-        WHERE h.booking_id = $1 AND h.active`,
+         JOIN calendar_connections cc ON cc.id = c.connection_id AND cc.user_id = u.id
+         LEFT JOIN LATERAL (
+           SELECT id, external_id, is_conference FROM booking_references
+            WHERE booking_id = h.booking_id AND calendar_id = c.id AND pending_link_id IS NULL
+            ORDER BY is_conference DESC, created_at DESC, id LIMIT 1
+         ) r ON true
+        WHERE h.booking_id = $1 AND h.active
+        ORDER BY cc.id`,
       [bookingId],
     );
     // Connected hosts without a destination silently get no event: make it visible.
-    const unrouted = await this.db.query<{ user_id: string }>(
+    const unrouted = await tx.query<{ user_id: string }>(
       `SELECT h.user_id FROM booking_hosts h JOIN users u ON u.id = h.user_id
         WHERE h.booking_id = $1 AND h.active AND u.destination_calendar_id IS NULL
           AND EXISTS (SELECT 1 FROM calendar_connections cc WHERE cc.user_id = u.id)`,
@@ -645,14 +684,11 @@ export class CalendarService {
         { bookingId, userId: host.user_id },
         "host has connected calendars but no destination calendar; booking not written",
       );
-    const errors: string[] = [];
-    const conference = await this.db.query<{ calendar_id: string }>(
-      "SELECT calendar_id FROM booking_references WHERE booking_id = $1 AND is_conference",
-      [bookingId],
-    );
+    // Only obsolete destinations and superseded mirrors should be removed.
+    const keep = rows.flatMap((row) => (row.ref_id ? [row.ref_id] : []));
+    const errors = await this.deleteReferences(bookingId, { tx, keep });
     for (const row of rows) {
-      if (row.read_only) continue;
-      if (conference.rows.some((r) => r.calendar_id === row.calendar_id)) continue;
+      if (row.read_only || row.is_conference) continue;
       const attendees = b.attendees.filter((a) => !a.cancelledAt);
       const description = [
         formatWhen(b.startAt, b.endAt, row.timezone),
@@ -662,55 +698,71 @@ export class CalendarService {
       ].join("\n");
       try {
         const externalId = await withTimeout(
-          this.clientFor(row).createEvent(row.external_calendar_id, {
-            icalUid: b.icalUid,
-            ics: calendarObjectIcs(b, {
-              instanceName: this.config.instanceName,
-              publicUrl: this.config.publicUrl,
+          this.clientFor(row).upsertEvent(
+            row.external_calendar_id,
+            {
+              icalUid: b.icalUid,
+              ics: calendarObjectIcs(b, {
+                instanceName: this.config.instanceName,
+                publicUrl: this.config.publicUrl,
+                description,
+              }),
+              title: b.title,
               description,
-            }),
-            title: b.title,
-            description,
-            location: b.location.value,
-            start: b.startAt,
-            end: b.endAt,
-          }),
+              location: b.location.value,
+              start: b.startAt,
+              end: b.endAt,
+            },
+            `mirror:${b.uid}:${row.calendar_id}:${jobId}`,
+            row.external_id ?? undefined,
+          ),
           15000,
         );
-        await this.db.query(
-          "INSERT INTO booking_references (booking_id, calendar_id, external_id) VALUES ($1, $2, $3)",
-          [bookingId, row.calendar_id, externalId],
-        );
-        await this.markOk(row.id);
+        if (!row.ref_id) {
+          await tx.query(
+            "INSERT INTO booking_references (booking_id, calendar_id, external_id) VALUES ($1, $2, $3)",
+            [bookingId, row.calendar_id, externalId],
+          );
+        } else if (row.external_id !== externalId) {
+          await tx.query("UPDATE booking_references SET external_id = $2 WHERE id = $1", [
+            row.ref_id,
+            externalId,
+          ]);
+        }
+        await this.markOk(row.id, tx);
       } catch (err) {
-        await this.markError(row.id, err);
-        // Auth errors will not fix themselves on retry; anything else will be retried.
-        if (!(err instanceof CalendarAuthError))
-          errors.push(err instanceof Error ? err.message : String(err));
+        await this.markError(row.id, err, tx);
+        errors.push(err instanceof Error ? err.message : String(err));
       }
     }
-    if (errors.length) throw new Error(`calendar sync failed: ${errors.join("; ")}`);
+    return errors;
   }
 
   async discardRoom(referenceId: string): Promise<void> {
-    await this.deleteReferences(null, false, referenceId);
+    const failures = await this.deleteReferences(null, { referenceId });
+    if (failures.length) throw new Error(`calendar cleanup failed: ${failures.join("; ")}`);
   }
 
   private async deleteReferences(
     bookingId: string | null,
-    preserveConference = false,
-    referenceId?: string,
-  ): Promise<void> {
-    const { rows } = await this.db.query<
+    {
+      tx = this.db,
+      keep,
+      referenceId,
+    }: { tx?: Queryable; keep?: string[]; referenceId?: string } = {},
+  ): Promise<string[]> {
+    const errors: string[] = [];
+    const { rows } = await tx.query<
       ConnectionRow & { ref_id: string; external_id: string; external_calendar_id: string }
     >(
       `SELECT r.id AS ref_id, r.external_id, c.external_id AS external_calendar_id, cc.id, cc.user_id, cc.provider, cc.credentials
          FROM booking_references r
          JOIN calendars c ON c.id = r.calendar_id
          JOIN calendar_connections cc ON cc.id = c.connection_id
-        WHERE (r.booking_id = $1 AND (NOT $2 OR (NOT r.is_conference AND r.pending_link_id IS NULL)))
+        WHERE (r.booking_id = $1 AND ($2::uuid[] IS NULL OR
+                 (NOT r.is_conference AND r.pending_link_id IS NULL AND r.id <> ALL($2))))
             OR (r.id = $3 AND NOT r.is_conference AND r.pending_link_id IS NOT NULL)`,
-      [bookingId, preserveConference, referenceId ?? null],
+      [bookingId, keep ?? null, referenceId ?? null],
     );
     for (const row of rows) {
       try {
@@ -719,16 +771,19 @@ export class CalendarService {
           15000,
         );
       } catch (err) {
+        // Keep this reference for the retry without blocking the other destinations.
         this.log.warn({ err, bookingId }, "could not delete calendar event");
-        if (!(err instanceof CalendarAuthError)) throw err;
+        errors.push(err instanceof Error ? err.message : String(err));
+        continue;
       }
-      await this.db.query("DELETE FROM booking_references WHERE id = $1", [row.ref_id]);
+      await tx.query("DELETE FROM booking_references WHERE id = $1", [row.ref_id]);
     }
     // References whose calendar was disconnected can only be forgotten.
-    await this.db.query(
+    await tx.query(
       "DELETE FROM booking_references WHERE (booking_id = $1 OR id = $2) AND calendar_id IS NULL",
       [bookingId, referenceId ?? null],
     );
+    return errors;
   }
 }
 

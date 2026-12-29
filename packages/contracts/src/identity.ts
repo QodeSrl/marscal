@@ -30,6 +30,8 @@ export const Me = T.Object({
   bio: T.String(),
   image: ImagePath,
   isAdmin: T.Boolean(),
+  /** This administrator can start a new Team order from the web app. */
+  canUpgradeTeam: T.Optional(T.Boolean()),
   setupDismissed: T.Boolean(),
   idpGroups: T.Array(T.String()),
   destinationCalendarId: Nullable(Uuid),

@@ -121,6 +121,7 @@ describe.skipIf(!(await databaseAvailable()))("proposing new times", () => {
 
     const page = await view(b);
     expect(page.status).toBe("accepted");
+    expect(page.rescheduled).toBe(false);
     expect(page.proposal.starts).toEqual([
       { start: at("11:00"), available: true },
       { start: at("10:00", 1), available: true },
@@ -139,10 +140,12 @@ describe.skipIf(!(await databaseAvailable()))("proposing new times", () => {
       startAt: expect.stringContaining("T11:00"),
       proposal: null,
     });
-    expect((await view(moved.body, moved.body.manageToken)).proposal).toBeNull();
+    expect(await view(moved.body)).toMatchObject({ proposal: null, rescheduled: true });
 
     await h.drain();
     expect(mailTo("gina@example.com").map((m) => m.subject)).toEqual([`Rescheduled: ${e.title}`]);
+    expect(mailTo("gina@example.com")[0]?.html).not.toContain("Add to calendar");
+    expect(mailTo("gina@example.com")[0]?.text).toContain("Reschedule or cancel:");
     expect(mailTo("host@example.com")[0]?.text).toContain("Gina Guest accepted your new time");
     expect((await answer(b, "accept", { start: at("11:00") })).status).toBe(409);
   });
@@ -168,7 +171,11 @@ describe.skipIf(!(await databaseAvailable()))("proposing new times", () => {
     h.mailer.sent.length = 0;
     const moved = await answer(b, "accept", { start: at("14:00") });
     expect(moved.body.status).toBe("accepted");
+    expect(await view(moved.body)).toMatchObject({ rescheduled: false });
     await h.drain();
+    const invite = mailTo("gina@example.com").find((m) => m.ics);
+    expect(invite?.html).toContain("Add to calendar");
+    expect(invite?.ics?.content).toContain(`UID:${moved.body.uid}@marscal`);
     const subjects = mailTo("gina@example.com").map((m) => m.subject);
     expect(subjects).toContain(`Confirmed: ${e.title}`);
     expect(subjects).toContain(`Prepare for ${e.title}`);

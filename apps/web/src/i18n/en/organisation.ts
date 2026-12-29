@@ -73,32 +73,49 @@ export default {
     "Stripe sandbox. Use test data only. Prices exclude VAT. No real payment will be taken.",
   "billing.stripeDetails":
     "Stripe uses the details entered at checkout. This company profile stays in Marscal.",
-  "billing.reviewSeats":
-    "The Team estimate for {count} seats is {total} per {interval} before tax. Saving this preference does not start a subscription.",
-  "billing.seats": "Team seats",
-  "billing.seatHint": "Minimum {count}, including pending invitations.",
+  "billing.team": "Marscal Team",
+  "billing.teamHeading": "Take bookings as a team",
+  "billing.teamBenefits":
+    "Share bookings across your team, automate reminders and manage access with SSO and SCIM.",
+  "billing.orYearly": "Or {price} per seat per year. Tax excluded.",
+  "billing.trialAvailable": "14 days free with a card",
+  "billing.included": "Included",
+  "billing.cycle": "Billing cycle",
+  "billing.monthRate": "{price} per seat per month.",
+  "billing.yearRate": "{price} per seat per year.",
+  "billing.save": "Save {amount} per seat with yearly billing.",
+  "billing.perMonth": "{total} / month",
+  "billing.perYear": "{total} / year",
+  "billing.reserved_one": "1 seat × {unit}",
+  "billing.reserved_other": "{count} seats × {unit}",
+  "billing.beforeTax": "Before applicable tax",
+  "billing.addSeat": "Add a seat",
+  "billing.removeSeat": "Remove a seat",
+  "billing.reviewOrder": "Review order",
+  "billing.seats": "Reserved seats",
+  "billing.seatHint": "At least {count} for members and pending invites.",
   "billing.seatRange": "Choose between {min} and {max} seats.",
   "billing.seatLimitReached":
     "Active members and pending invitations exceed the limit of {max} seats. Review them in Members.",
-  "billing.order": "Review your Team subscription",
+  "billing.order": "Review your Team order",
   "billing.orderDetails":
-    "QODE S.R.L. provides Marscal Cloud. Stripe collects your billing details and shows the total including applicable tax before you confirm.",
-  "billing.startTrial": "Start with a 14-day trial",
-  "billing.trialLimit": "Trials allow up to {count} seats. Reduce the seat count to try Team.",
+    "QODE S.R.L. provides Marscal Cloud. Stripe shows tax and the final total before you confirm.",
+  "billing.startTrial": "Try free for 14 days",
+  "billing.trialLimit":
+    "Trials allow up to {count} seats. Your first payment will be due at checkout.",
   "billing.trialTerms":
-    "A card is required. You pay nothing today. Stripe charges your card automatically after 14 days unless you cancel before the trial ends.",
-  "billing.startNow": "Subscribe without a trial",
+    "A card is required. Pay nothing today. Stripe charges you automatically after 14 days unless you cancel before then.",
+  "billing.startNow": "Skip trial",
   "billing.payNow": "Your first payment is due when you confirm in Stripe.",
   "billing.renewal":
-    "Your subscription renews automatically every {interval} for the same number of seats. Cancel in the Stripe portal to stop renewal at the end of the current period.",
+    "All reserved seats renew automatically every {interval}, even if unused. Cancel in Stripe to stop renewal at the end of the period.",
   "billing.graceTerms":
-    "If a paid renewal fails, you have seven days to pay before Team access stops. This does not apply to your first payment.",
-  "billing.business": "I am buying for business or professional use.",
-  "billing.authority": "I have authority to place this order for my organisation.",
-  "billing.acceptTerms": "I accept this order, automatic renewal and the",
-  "billing.acceptDpa": "I accept the",
+    "A failed renewal gives you seven days to pay before access ends. There is no grace period for the first charge.",
+  "billing.acceptOrder": "I’m authorised to order Team for work. I accept the",
+  "billing.andDpa": ", the ",
+  "billing.autoRenew": " and this order with automatic renewal and charges.",
+  "billing.continue": "Continue to Stripe",
   "billing.privacy": "Read the",
-  "billing.startWithCard": "Continue to Stripe for the trial",
   "billing.legacyTrial":
     "Your current trial ends without an automatic charge. You only pay if you place a separate order.",
   "billing.trialCharge":
@@ -134,5 +151,4 @@ export default {
   "organisation.error.organisation_slug_taken": "This address is already in use. Choose another.",
   "organisation.error.organisation_address_in_use":
     "Teams, forms or company sign in use this address. You can change it but not remove it.",
-  "billing.subscribe": "Continue to payment",
 } as const;

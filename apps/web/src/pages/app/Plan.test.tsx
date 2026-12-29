@@ -9,6 +9,7 @@ type Payments = NonNullable<CloudOverview["payments"]>;
 let plan: CloudOverview;
 
 vi.mock("../../session", () => ({
+  useSession: () => ({ refresh: vi.fn() }),
   useMe: () => ({ deployment: "cloud", isAdmin: true, timezone: "UTC" }),
 }));
 vi.mock("../../components/ui", async (load) => ({
@@ -17,7 +18,7 @@ vi.mock("../../components/ui", async (load) => ({
   useConfirm: () => vi.fn(),
   useToast: () => vi.fn(),
 }));
-vi.mock("./Company", () => ({ CompanyBillingCard: () => null }));
+vi.mock("./Company", () => ({ CompanyBillingCard: () => <div data-company-form="" /> }));
 
 function render(
   payments: Partial<Payments> | null,
@@ -67,37 +68,97 @@ function render(
   );
 }
 
-it("offers an explicit choice and four unchecked confirmations before a new order", () => {
+it("leads with Team but leaves the order and company form closed", () => {
   const page = render({});
-  expect(page).toContain("2 × €120 = €240 per year plus applicable tax");
+  expect(page).toContain("Upgrade to Team");
+  expect(page).toContain("14 days free with a card");
+  expect(page).toContain("€12");
+  expect(page).toContain("€120");
+  expect(page).not.toContain('role="dialog"');
+  expect(page).not.toContain("<input");
+  expect(page).not.toContain("data-company-form");
+  expect(page).not.toContain("Review billing preference");
+});
+
+it("opens the seat and interval choice without submitting or asking for consent", () => {
+  const page = render({}, {}, "?upgrade=1");
+  expect(page).toContain('role="dialog"');
+  expect(page).toMatch(/type="number"[^>]+min="2"/);
+  expect(page).toContain("2 seats × €120");
+  expect(page).toContain("€240 / year");
+  expect(page).toContain("Save €24 per seat");
+  expect(page).toContain("Try free for 14 days");
+  expect(page).toContain("Skip trial");
   expect(page).toContain("A card is required");
   expect(page).toContain("automatically after 14 days");
-  expect(page).toContain("seven days");
-  expect(page.match(/type="checkbox"/g)).toHaveLength(4);
-  expect(page.match(/type="radio"/g)).toHaveLength(2);
-  expect(page).not.toContain(' checked=""');
-  for (const policy of ["terms", "dpa", "privacy"])
-    expect(page).toContain(`href="https://marscal.io/${policy}/"`);
-  expect(page).toMatch(/<button[^>]*disabled[^>]*>Continue to payment/);
+  expect(page).not.toContain('type="checkbox"');
+  expect(page).not.toContain("Continue to Stripe");
+});
+
+it("offers only a paid review to a returning customer", () => {
+  const page = render(
+    { status: "canceled", portalAvailable: true, orderAvailable: true },
+    { canStartTrial: false },
+    "?upgrade=1",
+  );
+  expect(page).toContain("Manage in Stripe");
+  expect(page).toContain('href="/api/cloud/billing/order"');
+  expect(page).toContain("Review order");
+  expect(page).not.toContain("Skip trial");
+  expect(page).not.toContain("Try free");
 });
 
 it("limits the trial separately from the paid seat count", () => {
-  const page = render({ trialMaxQuantity: 2 }, { billingInterval: "month", memberCount: 2 });
-  expect(page).toContain("3 × €12 = €36 per month plus applicable tax");
+  const page = render(
+    { trialMaxQuantity: 2 },
+    { billingInterval: "month", memberCount: 2 },
+    "?upgrade=1",
+  );
+  expect(page).toContain("3 seats × €12");
+  expect(page).toContain("€36 / month");
   expect(page).toContain("Trials allow up to 2 seats");
-  expect(page).toMatch(/<input type="radio"[^>]*disabled/);
-  expect(page).toContain("Subscribe without a trial");
+  expect(page).not.toContain("Try free");
+  expect(page).toContain("Review order");
 });
 
-it("requires fresh confirmations to resume the same trial and waits for a verified return", () => {
-  const draft = { status: "checkout", trial: true, quantity: 3, orderAvailable: true } as const;
-  const page = render(draft);
-  expect(page).toContain("Resume checkout");
-  expect(page).toContain("A card is required");
-  expect(page).not.toContain("Subscribe without a trial");
-  expect(page.match(/type="checkbox"/g)).toHaveLength(4);
+it("keeps unavailable orders closed even with a direct link", () => {
+  for (const payments of [null, { checkoutEnabled: false }, { maxQuantity: 1 }]) {
+    const page = render(payments, {}, "?upgrade=1");
+    expect(page).not.toContain('role="dialog"');
+    expect(page).not.toContain("Upgrade to Team");
+  }
+  const grant = render(
+    { checkoutEnabled: false },
+    { status: "team", teamFeatures: true },
+    "?upgrade=1",
+  );
+  expect(grant).toContain("Included");
+  expect(grant).not.toContain("Upgrade to Team");
+  expect(grant).not.toContain("paused");
+  expect(grant).not.toContain("data-company-form");
+  expect(grant).not.toContain("€");
+});
+
+it.each([true, false])("requires one fresh confirmation on resume, trial %s", (trial) => {
+  const draft = { status: "checkout", trial, quantity: 3, orderAvailable: true } as const;
+  const closed = render(draft);
+  expect(closed).toContain("Resume checkout");
+  expect(closed).not.toContain('type="checkbox"');
+  const page = render(draft, {}, "?upgrade=1");
+  expect(page).toContain(trial ? "A card is required" : "Your first payment is due");
+  expect(page).toContain("3 seats × €120");
+  expect(page).toContain("€360 / year");
+  expect(page).toContain("seven days");
+  expect(page).toContain("authorised to order Team for work");
+  expect(page).toContain("automatic renewal and charges");
+  expect(page).not.toContain("Skip trial");
+  expect(page).not.toContain('type="number"');
+  expect(page.match(/type="checkbox"/g)).toHaveLength(1);
   expect(page).not.toContain(' checked=""');
-  const returning = render(draft, {}, "?checkout=return");
+  for (const policy of ["terms", "dpa", "privacy"])
+    expect(page).toContain(`href="https://marscal.io/${policy}/"`);
+  expect(page).toMatch(/<button[^>]*disabled[^>]*>Resume checkout/);
+  const returning = render(draft, {}, "?checkout=return&upgrade=1");
   expect(returning).not.toContain("Resume checkout");
   expect(returning).toContain("Waiting for Stripe");
   expect(returning).toContain("Check status with Stripe");
@@ -129,7 +190,7 @@ it("keeps the portal, order and sync available when new sales are paused", () =>
   expect(page).toContain("Manage in Stripe");
   expect(page).toContain("Check status with Stripe");
   expect(page).toContain('href="/api/cloud/billing/order"');
-  expect(page).not.toContain("Review your Team subscription");
+  expect(page).not.toContain("Review your Team order");
   const ending = render({ ...current, cancelAtEnd: true }, trial);
   expect(ending).toContain("You will not be charged");
   expect(ending).not.toContain("automatically charge your card");
@@ -139,8 +200,8 @@ it("does not offer a trial without payments or turn a legacy trial into an autom
   for (const payments of [null, { checkoutEnabled: false }]) {
     const page = render(payments, { status: "trial", teamFeatures: true });
     expect(page).toContain("without an automatic charge");
-    expect(page).not.toContain("Start with a 14-day trial");
-    expect(page).not.toContain("Review your Team subscription");
+    expect(page).not.toContain("Try free for 14 days");
+    expect(page).not.toContain("Review your Team order");
   }
 });
 

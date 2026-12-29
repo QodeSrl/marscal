@@ -133,14 +133,35 @@ describe.skipIf(!sabredavUp)("CalDAV against SabreDAV", () => {
       start: b.startAt,
       end: b.endAt,
     };
-    await expect(c.createEvent(cal?.externalId as string, event)).rejects.toThrow(/415/);
-    const id = await c.createEvent(cal?.externalId as string, {
-      ...event,
-      ics: calendarObjectIcs(b, opts),
-    });
+    await expect(c.upsertEvent(cal?.externalId as string, event, "first")).rejects.toThrow(/415/);
+    const id = await c.upsertEvent(
+      cal?.externalId as string,
+      {
+        ...event,
+        ics: calendarObjectIcs(b, opts),
+      },
+      "first",
+    );
     const stored = unfold(await (await fetch(id, { headers: auth })).text());
     expect(stored).not.toContain("METHOD:");
     expect(stored).toMatch(/^ORGANIZER;[^\r\n]*SCHEDULE-AGENT=CLIENT/m);
+    const later = {
+      ...b,
+      startAt: new Date("2026-11-02T11:00:00Z"),
+      endAt: new Date("2026-11-02T12:00:00Z"),
+      icalSequence: 2,
+    };
+    const moved = {
+      ...event,
+      start: later.startAt,
+      end: later.endAt,
+      ics: calendarObjectIcs(later, opts),
+    };
+    expect(await c.upsertEvent(cal?.externalId as string, moved, "move", id)).toBe(id);
+    const changed = unfold(await (await fetch(id, { headers: auth })).text());
+    expect(changed).toContain("DTSTART:20261102T110000Z");
+    expect(changed).toContain(`UID:${b.icalUid}`);
+    expect(await c.upsertEvent(cal?.externalId as string, moved, "move")).toBe(id);
     await c.deleteEvent(cal?.externalId as string, id);
     expect((await fetch(id, { headers: auth })).status).toBe(404);
   });
@@ -283,15 +304,19 @@ describe.skipIf(!radicaleUp)("CalDAV against Radicale", () => {
         .sort(),
     ).toEqual(busy.map((b) => b.start).sort());
     expect(events.every((e) => e.title && e.uid && !e.allDay)).toBe(true);
-    const id = await c.createEvent(work?.externalId as string, {
-      icalUid: "marscal-test@marscal",
-      ics: vevent("marscal-test@marscal", `${ymd}T140000Z`, `${ymd}T150000Z`),
-      title: "Test",
-      description: "",
-      location: "",
-      start: new Date(),
-      end: new Date(),
-    });
+    const id = await c.upsertEvent(
+      work?.externalId as string,
+      {
+        icalUid: "marscal-test@marscal",
+        ics: vevent("marscal-test@marscal", `${ymd}T140000Z`, `${ymd}T150000Z`),
+        title: "Test",
+        description: "",
+        location: "",
+        start: new Date(),
+        end: new Date(),
+      },
+      "first",
+    );
     expect((await fetch(id, { headers: auth })).status).toBe(200);
     await c.deleteEvent(work?.externalId as string, id);
     expect((await fetch(id, { headers: auth })).status).toBe(404);
@@ -354,8 +379,20 @@ describe.skipIf(!radicaleUp)("CalDAV against Radicale", () => {
       const stored = await fetch(ref.rows[0]?.external_id as string, { headers: auth });
       expect(await stored.text()).toContain("SUMMARY:DAV (Cal\\, Guest)");
 
-      await client(h)("POST", `/api/public/bookings/${b.body.uid}/cancel`, {
-        token: b.body.manageToken,
+      const moved = await client(h)("POST", "/api/public/bookings", {
+        eventTypeId: e.id,
+        start: `${monday}T15:00:00.000Z`,
+        rescheduleUid: b.body.uid,
+        manageToken: b.body.manageToken,
+      });
+      expect(moved.status).toBe(201);
+      await h.drain();
+      const current = await h.db.query("SELECT external_id FROM booking_references");
+      expect(current.rows).toEqual(ref.rows);
+      const updated = await fetch(ref.rows[0]?.external_id as string, { headers: auth });
+      expect(await updated.text()).toContain(`DTSTART:${ymd}T150000Z`);
+      await client(h)("POST", `/api/public/bookings/${moved.body.uid}/cancel`, {
+        token: moved.body.manageToken,
       });
       await h.drain();
       expect((await fetch(ref.rows[0]?.external_id as string, { headers: auth })).status).toBe(404);

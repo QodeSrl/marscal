@@ -14,6 +14,8 @@ export type BookingChange =
       type: "rescheduled";
       bookingId: string;
       previousBookingId: string;
+      /** A first invitation, for example after a request or a change of guest. */
+      newInvitation?: boolean;
       /** The guest took a time the host offered: for a booking, or for a request nobody had confirmed. */
       offerFor?: "booking" | "request";
     }

@@ -16,8 +16,10 @@ import {
   API_KEY_PREFIX,
   HAS_SECOND_FACTOR,
   newApiKey,
+  type SessionUser,
   TWO_FACTOR_REQUIRED,
 } from "../auth/sessions.js";
+import { canUpgradeTeam } from "../cloud.js";
 import { withTx } from "../db/pool.js";
 import { audit } from "../lib/audit.js";
 import { sha256 } from "../lib/crypto.js";
@@ -30,7 +32,7 @@ export async function userRoutes(
   app: TypedApp,
   { db, config, authentication }: AppDeps,
 ): Promise<void> {
-  async function loadMe(userId: string) {
+  async function loadMe(user: SessionUser) {
     const { rows } = await db.query(
       `SELECT (SELECT slug FROM organisation_profile WHERE id = true) AS "organisationSlug", (SELECT ${imagePath("logo_id")} FROM organisation_profile WHERE id = true) AS "organisationLogo", $2::text AS deployment, u.id, u.email, u.name, u.username, u.timezone, u.time_format AS "timeFormat", u.bio, ${imagePath("u.image_id")} AS image,
               u.setup_dismissed_at IS NOT NULL AS "setupDismissed", u.is_admin AS "isAdmin", u.idp_groups AS "idpGroups", u.destination_calendar_id AS "destinationCalendarId",
@@ -51,16 +53,25 @@ export async function userRoutes(
         WHERE u.id = $1
         GROUP BY u.id`,
       [
-        userId,
+        user.id,
         config.cloud ? "cloud" : "self_hosted",
         (await authentication.active())?.settings.issuer ?? null,
       ],
     );
-    return { ...rows[0], organisationName: (await loadSettings(db)).organizationName };
+    return {
+      ...rows[0],
+      organisationName: (await loadSettings(db)).organizationName,
+      canUpgradeTeam:
+        !user.viaApiKey &&
+        !user.app &&
+        rows[0].isAdmin &&
+        !rows[0].security.enrollmentRequired &&
+        (await canUpgradeTeam(db, config)),
+    };
   }
 
   app.get("/api/me", { schema: { response: { 200: Me } } }, async (req) =>
-    loadMe(requireUser(req).id),
+    loadMe(requireUser(req)),
   );
 
   app.patch("/api/me", { schema: { body: UpdateMe, response: { 200: Me } } }, async (req) => {
@@ -90,7 +101,7 @@ export async function userRoutes(
         throw conflict("username_taken", "That username is taken");
       throw err;
     }
-    return loadMe(user.id);
+    return loadMe(user);
   });
 
   await pictureRoutes(app, (scope) => {
@@ -100,7 +111,7 @@ export async function userRoutes(
       async (req) => {
         const user = requireUser(req);
         await withTx(db, (tx) => replaceImage(tx, { user: user.id }, req.body));
-        return loadMe(user.id);
+        return loadMe(user);
       },
     );
   });
@@ -108,7 +119,7 @@ export async function userRoutes(
   app.delete("/api/me/photo", { schema: { response: { 200: Me } } }, async (req) => {
     const user = requireUser(req);
     await withTx(db, (tx) => replaceImage(tx, { user: user.id }, null));
-    return loadMe(user.id);
+    return loadMe(user);
   });
 
   app.get(

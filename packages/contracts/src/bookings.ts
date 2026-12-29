@@ -289,6 +289,8 @@ export type DeclineProposal = Static<typeof DeclineProposal>;
 
 export const PublicBooking = T.Object({
   uid: T.String(),
+  /** This guest's original calendar invitation follows the meeting to its new time. */
+  rescheduled: T.Boolean(),
   title: T.String(),
   startAt: IsoDateTime,
   endAt: IsoDateTime,

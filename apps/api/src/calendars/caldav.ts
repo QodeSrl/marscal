@@ -110,18 +110,38 @@ export class CaldavClient implements CalendarClient {
     );
   }
 
-  createEvent(calendarId: string, event: CalendarEvent): Promise<string> {
+  upsertEvent(
+    calendarId: string,
+    event: CalendarEvent,
+    _key: string,
+    externalId?: string,
+  ): Promise<string> {
     return this.explain(async () => {
       const c = await this.connect();
       const filename = `${event.icalUid.replace(/[^A-Za-z0-9._-]/g, "_")}.ics`;
-      const res = await c.createCalendarObject({
-        calendar: { url: calendarId } as DAVCalendar,
-        filename,
-        iCalString: event.ics,
+      const url = new URL(filename, calendarId.endsWith("/") ? calendarId : `${calendarId}/`).href;
+      const calendar = { url: calendarId } as DAVCalendar;
+      if (externalId && externalId !== url) throw new CaldavError("Unexpected CalDAV event URL");
+      let etag: string | undefined;
+      if (!externalId) {
+        const created = await c.createCalendarObject({ calendar, filename, iCalString: event.ics });
+        if (created.ok) return url;
+        if (created.status !== 412)
+          throw new CaldavError(`CalDAV PUT failed with ${created.status}`);
+        // The first PUT may have succeeded before we saved the reference. Only reclaim our UID.
+        const [current] = await c.fetchCalendarObjects({ calendar, objectUrls: [url] });
+        const uid = String(current?.data)
+          .replace(/\r?\n[ \t]/g, "")
+          .match(/^UID:([^\r\n]+)/im)?.[1];
+        if (uid !== event.icalUid || !current?.etag) throw new CaldavError("CalDAV event conflict");
+        etag = current.etag;
+      }
+      // PUT to the same URL also restores a missing object.
+      const updated = await c.updateCalendarObject({
+        calendarObject: { url, data: event.ics, etag },
       });
-      if (!res.ok && res.status !== 412)
-        throw new CaldavError(`CalDAV PUT failed with ${res.status}`);
-      return new URL(filename, calendarId.endsWith("/") ? calendarId : `${calendarId}/`).href;
+      if (!updated.ok) throw new CaldavError(`CalDAV PUT failed with ${updated.status}`);
+      return url;
     });
   }
 

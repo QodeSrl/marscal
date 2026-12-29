@@ -1,7 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { CaldavCredentials, CalendarClient, RemoteCalendar } from "./calendars/types.js";
+import {
+  type CaldavCredentials,
+  CalendarAuthError,
+  type CalendarClient,
+  type RemoteCalendar,
+} from "./calendars/types.js";
 import { defaultMigrationsDir } from "./db/migrate.js";
 import {
   client,
@@ -30,6 +35,7 @@ describe.skipIf(!dbUp)("destination calendar", () => {
   let h: Harness;
   let host: ReturnType<typeof client>;
   let failWrites = false;
+  let refuseCleanup = false;
   /** Calendars currently holding a written event, by external calendar id. */
   const events = new Map<string, number>();
 
@@ -41,12 +47,15 @@ describe.skipIf(!dbUp)("destination calendar", () => {
           listCalendars: async () => ACCOUNTS[account] ?? [],
           busy: async () => [],
           events: async () => [],
-          createEvent: async (calendarId) => {
+          upsertEvent: async (calendarId, _event, _key, existing) => {
             if (failWrites) throw new Error("CalDAV PUT failed with 415");
+            if (existing) return existing;
             events.set(calendarId, (events.get(calendarId) ?? 0) + 1);
             return `${calendarId}-event`;
           },
           deleteEvent: async (calendarId) => {
+            if (refuseCleanup && account === "a")
+              throw new CalendarAuthError("Reconnect account A");
             events.set(calendarId, (events.get(calendarId) ?? 1) - 1);
           },
         };
@@ -229,6 +238,39 @@ describe.skipIf(!dbUp)("destination calendar", () => {
       await f.choose(await f.calendar("Zeta"));
       expect(events.get("a-personal")).toBe(0);
       expect(events.get("a-zeta")).toBe(1);
+    });
+
+    it("writes the new destination and retries removal from an expired account", async () => {
+      const f = await fresh();
+      events.clear();
+      await f.book();
+      const connected = await f.me("POST", "/api/calendars/caldav", {
+        serverUrl: "https://dav.example.com/",
+        username: "c",
+        password: "pw",
+      });
+      expect(connected.status).toBe(201);
+      const next = connected.body.connections.find((c: { id: string }) => c.id !== f.connection);
+      refuseCleanup = true;
+      try {
+        await f.choose(next.calendars[0].id);
+      } finally {
+        refuseCleanup = false;
+      }
+      expect(events.get("a-personal")).toBe(1);
+      expect(events.get("c-omega")).toBe(1);
+      const retry = await h.db.query(
+        `UPDATE jobs SET run_at = now() WHERE kind = 'calendar.sync' AND done_at IS NULL
+          AND failed_at IS NULL AND last_error LIKE '%Reconnect account A%' RETURNING id`,
+      );
+      expect(retry.rowCount).toBe(1);
+      await h.drain();
+      expect(events.get("a-personal")).toBe(0);
+      expect(events.get("c-omega")).toBe(1);
+      const job = await h.db.query("SELECT done_at, last_error FROM jobs WHERE id = $1", [
+        retry.rows[0].id,
+      ]);
+      expect(job.rows[0]).toMatchObject({ done_at: expect.any(Date), last_error: null });
     });
 
     it("writes again a booking whose write used up its retries once the account syncs", async () => {

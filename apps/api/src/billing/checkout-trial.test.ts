@@ -133,6 +133,42 @@ describe.skipIf(!(await databaseAvailable()))("Team trial with a card", () => {
     expect(copy.body).toContain("14 day trial");
   });
 
+  it("saves the chosen interval with a new order and keeps it fixed on resume", async () => {
+    const { admin, initial, plan, order, fake, receipt, db } = await workspace();
+    const monthly = { ...order, billingInterval: "month" };
+    const start = (body: object) => admin("POST", "/api/cloud/checkout", body);
+    expect(initial.billingInterval).toBe("year");
+    expect(await start({ ...monthly, revision: initial.revision + 1 })).toMatchObject({
+      status: 409,
+      body: { error: "billing_changed" },
+    });
+    expect(await start({ ...monthly, quantity: 41, trial: false })).toMatchObject({
+      status: 409,
+      body: { error: "billing_seats" },
+    });
+    expect(await plan()).toEqual(initial);
+    expect(fake.requests).toHaveLength(0);
+    expect((await start(monthly)).status).toBe(200);
+    const accepted = await plan();
+    expect(accepted).toMatchObject({
+      billingInterval: "month",
+      revision: initial.revision + 1,
+      totalCents: 2400,
+    });
+    expect(await start({ ...order, revision: accepted.revision })).toMatchObject({
+      status: 409,
+      body: { error: "billing_in_progress" },
+    });
+    expect((await start(monthly)).status).toBe(200);
+    expect(await plan()).toEqual(accepted);
+    expect(fake.requests).toHaveLength(1);
+    expect(fake.requests[0]?.get("line_items[0][price]")).toBe("price_month");
+    expect(
+      (await db.query("SELECT billing_interval, subtotal_cents FROM billing_orders")).rows,
+    ).toEqual([{ billing_interval: "month", subtotal_cents: 2400 }]);
+    expect((await receipt()).body).toContain("EUR 24.00 per month");
+  });
+
   it("recovers a missing checkout event and converts only after the first paid invoice", async () => {
     const { admin, plan, checkout, sync, notify, fake } = await workspace();
     await checkout();
@@ -146,8 +182,10 @@ describe.skipIf(!(await databaseAvailable()))("Team trial with a card", () => {
       memberLimit: 2,
       payments: { status: "trialing", paidUntil: null, graceUntil: null, portalAvailable: true },
     });
+    expect((await admin("GET", "/api/me")).body.canUpgradeTeam).toBe(false);
     fake.convertTrial();
     await notify("invoice.paid", fake.invoice);
+    expect((await admin("GET", "/api/me")).body.canUpgradeTeam).toBe(false);
     expect(await plan()).toMatchObject({
       status: "team",
       canStartTrial: false,
@@ -190,6 +228,7 @@ describe.skipIf(!(await databaseAvailable()))("Team trial with a card", () => {
     fake.sub.status = "canceled";
     await notify("customer.subscription.deleted", { id: fake.sub.id });
     const canceled = await plan();
+    expect((await admin("GET", "/api/me")).body.canUpgradeTeam).toBe(true);
     expect(canceled).toMatchObject({
       status: "personal",
       teamFeatures: false,
@@ -222,6 +261,7 @@ describe.skipIf(!(await databaseAvailable()))("Team trial with a card", () => {
 
   it("allows no new trial or immediate purchase while checkout is paused", async () => {
     const { admin, initial, order, fake, plan } = await workspace(false);
+    expect((await admin("GET", "/api/me")).body.canUpgradeTeam).toBe(false);
     expect(initial).toMatchObject({
       canStartTrial: false,
       paymentsConnected: true,
