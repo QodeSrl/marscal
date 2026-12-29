@@ -9,12 +9,16 @@ bookings, links, weekly hours, time away and notifications. Everything else open
 Start the [local services](development.md), then one of these:
 
 ```sh
-pnpm --filter @marscal/mobile ios       # needs Xcode
-pnpm --filter @marscal/mobile android   # needs a JDK and the Android SDK
+pnpm --filter @marscal/mobile ios       # needs Xcode 26.4 or later and CocoaPods
+pnpm --filter @marscal/mobile android   # needs JDK 17 and the Android SDK
 ```
 
+For Android set `ANDROID_HOME` to the folder of the SDK, which is `~/Library/Android/sdk` on a Mac.
+It needs the platform 37, the build tools 37.0.0, the NDK 27.1.12297006 and CMake 3.30.5.
+
 The command makes the native project, installs the app in a simulator and reloads it when the code
-changes. The app has its own native parts, so it does not run in Expo Go.
+changes. The first time takes several minutes. The app has its own native parts, so it does not run
+in Expo Go. Xcode 27 shows the simulator in the app Device Hub. A warning at the bottom of the screen can catch the taps of the whole screen: close it.
 
 In the app choose **Use your own server** and enter `http://localhost:5180`. An Android emulator
 first needs `adb reverse tcp:5180 tcp:5180`. Any other server needs HTTPS.
@@ -43,7 +47,15 @@ They need the accounts that publish the app:
    `google-services.json` in `apps/mobile`, where Git ignores it, before making the Android app.
 3. The server: the keys in [Configuration](configuration.md#notifications-on-phones).
 
-Simulators have no notification address. Try notifications on a real phone.
+Without those accounts the iPhone simulator can still show one, to try what a tap opens. Turn on
+notifications in the app, then use the `uid` of a booking:
+
+```sh
+echo '{"aps":{"alert":{"title":"Booking moved"}},"body":{"bookingUid":"UID"}}' |
+  xcrun simctl push booted io.marscal.app -
+```
+
+Try the real ones on a real phone before each release.
 
 ## Publish
 

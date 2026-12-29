@@ -154,7 +154,8 @@ Offered times are not held. While an offer is open, the minimum notice for chang
 stop that guest. `booking.proposal_expire` closes an offer two hours before the meeting, or
 halfway there when less than four hours are left, and never after its last time. Moving,
 confirming or cancelling the booking withdraws it. Offers send emails through the outbox and
-no webhooks: `booking.rescheduled` follows when the guest accepts.
+no webhooks: `booking.rescheduled` follows when the guest accepts. The answer, or its absence,
+also goes to the phones of the hosts.
 
 Google Meet and Microsoft Teams conferences are created from the booking outbox
 before confirmation emails are composed. The organiser's native calendar event
@@ -271,10 +272,10 @@ everything a person has planned. API keys and connected apps cannot use this rea
   code that lives two minutes and works once. `POST /api/auth/device/token`
   exchanges the code and the verifier for a token (`mdev_...`). The code and the
   token are rows of `sessions`, so everything that ends sessions ends them too.
-  The token ends 30 days after its last use, and people see and remove their
-  phones in Connected apps.
-- That token reaches only the routes listed in `auth/devices.ts`: bookings, links,
-  weekly hours, time away and its own notifications. A lost phone cannot add a
+  The token ends 30 days after its last use, without the fixed limit of a
+  browser session, and people see and remove their phones in Connected apps.
+- That token reaches only the routes listed in `auth/devices.ts`: bookings and
+  their proposed times, links, weekly hours, time away and its own notifications. A lost phone cannot add a
   passkey, an API key or an administrator.
 - Guests never need an account. Each attendee's manage token is an HMAC of
   their id under the encryption key, so emails can carry it while the database

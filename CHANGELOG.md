@@ -8,13 +8,14 @@ contain breaking changes.
 
 ### Added
 
-- The Marscal app for iOS and Android, not in the stores yet: see, approve, decline and cancel
-  bookings, ask for another time, share booking links, change weekly hours and plan time away. It
+- The Marscal app for iOS and Android, not in the stores yet: see, accept, reject and cancel
+  bookings, propose new times, share booking links, change weekly hours and plan time away. It
   works with marscal.io and with your own server.
 - Sign in to the app through the browser of the phone, with any sign in method. Connected apps lists
   the phones that are signed in and removes them.
-- Notifications on phones for new, moved and cancelled bookings, when the server has the keys of
-  Apple and Google. They never contain the details of a guest.
+- Notifications on phones for new, moved and cancelled bookings and for the answers to proposed
+  times, when the server has the keys of Apple and Google. They never contain the details of a
+  guest.
 
 ## [0.2.0] - 2026-12-29
 
