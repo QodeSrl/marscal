@@ -49,7 +49,7 @@ export async function accountDeletionRoutes(app: TypedApp, { config, db }: AppDe
       if (!to.length)
         throw conflict(
           "no_other_administrator",
-          "You are the only administrator of this server, so there is nobody to ask",
+          "Nobody can receive this request here. Write to whoever runs this server",
         );
       const emails = [
         deletionRequestedEmail(ctx, user.email, !!config.cloud),

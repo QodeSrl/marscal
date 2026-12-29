@@ -29,7 +29,7 @@ You also need one way to sign in: `OIDC_ISSUER`, `MARSCAL_EMAIL_LOGIN=true`, or 
 | `MARSCAL_EMAIL_LOGIN_DOMAINS` | | Domains allowed to use email sign in. Empty: any |
 | `MARSCAL_ADMIN_EMAILS` | | Email accounts that become administrators |
 | `MARSCAL_ACCOUNT_REQUESTS_EMAIL` | | Who else gets the requests to delete an account. The other administrators always get them |
-| `MARSCAL_REVIEW_EMAIL`, `MARSCAL_REVIEW_CODE` | | One account whose code of six digits never changes and is not sent, for the reviewers of the app stores. Use an account without real data and remove both after the review |
+| `MARSCAL_REVIEW_EMAIL`, `MARSCAL_REVIEW_CODE` | | One account whose code of six digits never changes and is not sent, for the reviewers of the app stores. Google asks that it always works, so use an account without real data |
 | `MARSCAL_SCIM_TOKEN` | | Enables SCIM at `/scim/v2` with this token |
 | `MARSCAL_SESSION_TTL_HOURS` | `24` | Maximum hours from sign in, even with activity |
 | `MARSCAL_SESSION_IDLE_MINUTES` | `240` | Minutes without interaction on a signed-in page before the session ends |
