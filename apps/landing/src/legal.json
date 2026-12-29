@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-28T20:10",
-  "updated": "Last updated 28 December 2026",
+  "version": "2026-12-29T15:00",
+  "updated": "Last updated 29 December 2026",
   "documents": [
     {
       "slug": "legal",
@@ -218,6 +218,7 @@
             "Depending on the customer's configuration, hosted data includes member names and work emails, roles and teams, availability, time zones, event settings, guest contact details, booking times, answers, cancellations, routing responses and related notifications, calendar references and audit records. Optional invoicing information is private to organisation administrators.",
             "Members can add a profile photo and administrators can add a company logo. Both are optional. Colleagues and guests see the photo next to the member's name in the app and on booking pages. Guests see the logo on booking pages and in emails about bookings. These pictures are public: anyone who has the address of a picture can open it. The Marscal app draws the picture again before sending it, which leaves out details that a camera saves in the file, such as the place. We do not use photos to recognise or identify people.",
             "Sign-in can involve an employer's identity provider, email codes, passkey public keys, authenticator configuration and recovery information. Passkey biometrics remain with your device or credential provider; Marscal does not receive a fingerprint or facial scan. The identity provider supplies the identity and group claims configured for the organisation.",
+            "You can also use Marscal with its app for iOS and Android. You sign in through the browser of the phone, and the app then keeps its own access key in the protected storage of the phone. We store the name of the phone model, when it signed in and when it was last used, so that you can recognise it and sign it out under Connected apps. The app has no advertising and no analytics.",
             "The organisation determines its purposes and lawful basis for booking data. It must collect only information it needs and provide any required notice. Do not put payment card details, secrets or unnecessary sensitive information into booking questions or support messages."
           ]
         },
@@ -258,9 +259,9 @@
           "title": "How long data is kept",
           "paragraphs": [
             "Waitlist details are kept until we have sent the requested launch information and completed the launch contact process, or until you withdraw consent or request deletion. The waitlist never subscribed anyone to unrelated marketing.",
-            "Account, organisation and booking records remain for the service relationship and the customer's documented retention instructions. Disabling or removing a member preserves historical bookings and a minimal identity record to prevent unintended readmission. It is not an erasure request. Account closure, data return and erasure can be requested through [privacy@infrar.io](mailto:privacy@infrar.io); identity and authority are checked before action.",
+            "Account, organisation and booking records remain for the service relationship and the customer's documented retention instructions. Disabling or removing a member preserves historical bookings and a minimal identity record to prevent unintended readmission. It is not an erasure request. You can ask to [delete your account](/account-deletion/) in your settings or in the app, and we complete the request within 30 days. Data return and other requests go to [privacy@infrar.io](mailto:privacy@infrar.io); identity and authority are checked before action.",
             "Replacing or removing a photo or logo deletes the earlier picture from the service. Removing a member also deletes that member's photo. Copies in backups expire with the backups. Browsers and email programs can keep a copy that they already loaded.",
-            "By default the session cookie expires 24 hours after sign in, or after the configured session lifetime. Signing out clears it. Access ends after 4 hours of inactivity by default. Sign-in and calendar connection state expires after 10 minutes. Completed background jobs are removed after 14 days, failed jobs after 60 days, and webhook delivery records after 30 days by routine housekeeping. Booking and audit records are separate from these job records. Access for a connected app lasts one hour and is renewed while the app is in use. A connection that is not used for 30 days ends and routine housekeeping removes its record. Audit records keep the name of the app and the changes it made.",
+            "By default the session cookie expires 24 hours after sign in, or after the configured session lifetime. Signing out clears it. Access ends after 4 hours of inactivity by default. The app on a phone stays signed in until you sign out, remove the phone under Connected apps or do not use it for 30 days. Sign-in and calendar connection state expires after 10 minutes. Completed background jobs are removed after 14 days, failed jobs after 60 days, and webhook delivery records after 30 days by routine housekeeping. Booking and audit records are separate from these job records. Access for a connected app lasts one hour and is renewed while the app is in use. A connection that is not used for 30 days ends and routine housekeeping removes its record. Audit records keep the name of the app and the changes it made.",
             "Routine database backups are rotated after 14 days locally and expire after 90 days in off-site storage. Release recovery copies are kept for rollback and reviewed when no longer needed for recovery. Deletion requests include recovery copies; copies awaiting expiry are restricted from ordinary use, and any restoration must reapply the deletion instruction.",
             "Website statistics are kept as daily totals that identify nobody. A scrambled identifier made from the shortened IP address and the browser name stays in memory for up to a day, to count a visitor once, and is never stored.",
             "Technical logs use size-based rotation, so their lifetime depends on traffic. We retain incident evidence, legal correspondence and accounting records only for the investigation, applicable statutory period or establishment, exercise or defence of legal claims. We can explain the retention applying to a specific request."
@@ -551,6 +552,49 @@
           "paragraphs": [
             "For customers with an agreed data processing agreement, intended subprocessor additions or replacements are notified to the designated administrative contact before use, with the objection process set out in that agreement. Updating this list alone does not replace the required notification.",
             "Contact [privacy@infrar.io](mailto:privacy@infrar.io) for processing questions, a customer-specific provider list or information about applicable safeguards. Read our [privacy notice](/privacy/) for other recipients and processing roles."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "account-deletion",
+      "title": "Delete your account",
+      "summary": "How to delete your Marscal account and what happens to your data.",
+      "sections": [
+        {
+          "id": "how",
+          "title": "How to ask",
+          "paragraphs": [
+            "These steps are for accounts on marscal.io, in the browser and in the Marscal app for iOS and Android."
+          ],
+          "items": [
+            "In the browser, sign in and open [your settings](https://app.marscal.io/app/settings). Under **Delete account**, choose **Delete my account**.",
+            "In the app, open **Settings** and choose **Delete account**.",
+            "If you cannot sign in, write to [privacy@infrar.io](mailto:privacy@infrar.io) from the address of your account."
+          ]
+        },
+        {
+          "id": "when",
+          "title": "What happens next",
+          "paragraphs": [
+            "You get an email that confirms your request. We complete it within 30 days and write to you when it is done. Until then you can use your account as before, and keep it by choosing **Keep my account** in the same place.",
+            "If your organisation has a Team subscription, an administrator must cancel it in Billing first. Asking to delete an account does not cancel a subscription."
+          ]
+        },
+        {
+          "id": "what",
+          "title": "What we delete and what we keep",
+          "paragraphs": [
+            "We delete your profile and photo, your ways to sign in, connected calendars, event types, working hours, booking page and the bookings of your own workspace. Events that are already in the calendars of your guests stay there.",
+            "If you belong to an organisation with other members, its bookings stay with the organisation, which decides how long to keep them. We remove your access and tell its administrators.",
+            "We keep orders, invoices and proof of accepted terms for as long as the law requires. Backups expire within 90 days. The [privacy notice](/privacy/) has the details."
+          ]
+        },
+        {
+          "id": "own",
+          "title": "Your own server",
+          "paragraphs": [
+            "An organisation can run Marscal on its own server. There your request goes to the administrators of that server, and they decide how to complete it."
           ]
         }
       ]

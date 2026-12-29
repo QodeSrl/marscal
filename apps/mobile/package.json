@@ -8,6 +8,7 @@
     "dev": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
+    "release": "node scripts/release.mjs",
     "build": "expo export --platform ios --platform android",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"

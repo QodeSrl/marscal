@@ -90,6 +90,7 @@ export async function authRoutes(app: TypedApp, deps: AppDeps): Promise<void> {
       feedback: !!config.feedback?.secretKey,
       sourceUrl: config.sourceUrl ?? null,
       phoneSignIn: true,
+      phoneNotifications: { ios: !!config.push?.apns, android: !!config.push?.fcm },
     }),
   );
   app.get<{ Querystring: { returnTo?: string } }>("/api/auth/login", async (req, reply) => {

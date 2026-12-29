@@ -60,14 +60,14 @@ function BookingRow({ booking, first }: { booking: Booking; first: boolean }) {
 
 /** Asks only here, where the reason is clear, and only while the phone can still ask. */
 function NotificationOffer() {
-  const { saved, push, setPush } = useSession();
+  const { saved, push, canPush, setPush } = useSession();
   const [offer, setOffer] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (saved?.push) return;
     void pushAllowed().then(({ granted, canAsk }) => setOffer(!granted && canAsk));
   }, [saved?.push]);
-  if (!offer || push !== "off") return null;
+  if (!canPush || !offer || push !== "off") return null;
   return (
     <Card style={{ padding: space.l, gap: space.m }}>
       <Text type="heading">Know about bookings at once</Text>

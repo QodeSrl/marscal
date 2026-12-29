@@ -118,6 +118,22 @@ export const MESSAGES = {
   login_code_note_title: "Did not ask for this code?",
   login_code_note_body:
     "You can ignore this email. Nobody can sign in without the code. Never share it, not even with your administrator.",
+  deletion_subject: "Your request to delete your {instance} account",
+  deletion_heading: "We got your request",
+  deletion_body_cloud:
+    "Your {instance} account {email} will be deleted within 30 days. You get an email when it is done. Until then you can use it as before.",
+  deletion_body:
+    "The administrators of {instance} got your request to delete the account {email}. Until they complete it you can use it as before.",
+  deletion_action: "Open your settings",
+  deletion_note_title: "Changed your mind, or was it not you?",
+  deletion_note_body: "Open your settings and choose Keep my account.",
+  deletion_requested_subject: "{account} asks to delete the account",
+  deletion_requested_heading: "A request to delete an account",
+  deletion_requested_body:
+    "{account} asks to delete the {instance} account. Check open subscriptions and the bookings that belong to an organisation, complete the request and tell the person when it is done.",
+  deletion_withdrawn_subject: "{account} keeps the account",
+  deletion_withdrawn_heading: "A request was withdrawn",
+  deletion_withdrawn_body: "{account} keeps the {instance} account. There is nothing to delete.",
   login_sso_subject: "Sign in to {instance}",
   login_sso_heading: "Your account uses single sign on",
   login_sso_body:
@@ -153,6 +169,9 @@ export const MESSAGES = {
   why_added: "You received this email because someone added you to {title} at {page}.",
   why_host: "You received this email because you host {title} on {instance}.",
   why_login: "You received this email because someone asked to sign in to {instance} with {email}.",
+  why_deletion:
+    "You received this email because someone asked in {instance} to delete the account {email}.",
+  why_deletion_notice: "You received this email because you look after accounts on {instance}.",
   why_workflow: "You received this email because of an automation on {instance}.",
   why_invite: "You received this email because an administrator invited {email} to {instance}.",
   why_recovery:

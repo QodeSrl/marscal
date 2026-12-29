@@ -81,6 +81,43 @@ export function invitationEmail(
   };
 }
 
+/** Tells a person that the request to delete the account arrived, and how to take it back. */
+export function deletionRequestedEmail(ctx: EmailContext, to: string, cloud: boolean): MailMessage {
+  const vars = { instance: ctx.instanceName, email: to };
+  return {
+    to,
+    subject: t("deletion_subject", vars),
+    ...renderEmail(ctx, {
+      heading: t("deletion_heading"),
+      intro: t(cloud ? "deletion_body_cloud" : "deletion_body", vars),
+      rows: [],
+      action: { label: t("deletion_action"), url: `${ctx.publicUrl}/app/settings` },
+      note: { title: t("deletion_note_title"), body: t("deletion_note_body") },
+      why: t("why_deletion", vars),
+    }),
+  };
+}
+
+/** For whoever completes the request. */
+export function deletionNoticeEmail(
+  ctx: EmailContext,
+  to: string,
+  account: string,
+  change: "requested" | "withdrawn",
+): MailMessage {
+  const vars = { instance: ctx.instanceName, account };
+  return {
+    to,
+    subject: t(`deletion_${change}_subject`, vars),
+    ...renderEmail(ctx, {
+      heading: t(`deletion_${change}_heading`),
+      intro: t(`deletion_${change}_body`, vars),
+      rows: [],
+      why: t("why_deletion_notice", vars),
+    }),
+  };
+}
+
 /** The code that confirms an address for signing in when the SSO provider is unavailable. */
 export function recoveryCodeEmail(ctx: EmailContext, to: string, code: string): MailMessage {
   const vars = { instance: ctx.instanceName, email: to, code };

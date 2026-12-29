@@ -40,6 +40,9 @@ export function byDay(bookings: Booking[], me: Clock, now: DateTime = DateTime.n
   return sections;
 }
 
+/** "4 January 2027". */
+export const date = (iso: string, me: Clock) => at(iso, me.timezone).toFormat("d LLLL yyyy");
+
 /** "Mon 4 Jan, 11:00", for a list of times on different days. */
 export const moment = (iso: string, me: Clock) =>
   at(iso, me.timezone).toFormat(`ccc d LLL, ${CLOCK[me.timeFormat]}`);

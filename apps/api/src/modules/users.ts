@@ -38,7 +38,7 @@ export async function userRoutes(
               u.setup_dismissed_at IS NOT NULL AS "setupDismissed", u.is_admin AS "isAdmin", u.idp_groups AS "idpGroups", u.destination_calendar_id AS "destinationCalendarId",
               COALESCE(json_agg(json_build_object('id', t.id, 'slug', t.slug, 'name', t.name, 'role', m.role)
                        ORDER BY t.name) FILTER (WHERE t.id IS NOT NULL), '[]') AS teams,
-              u.auth_kind AS "authMethod", (u.oidc_subject IS NOT NULL AND u.oidc_issuer = $3) AS "ssoLinked",
+              u.auth_kind AS "authMethod", u.deletion_requested_at AS "deletionRequestedAt", (u.oidc_subject IS NOT NULL AND u.oidc_issuer = $3) AS "ssoLinked",
               json_build_object(
                 'totp', EXISTS (SELECT 1 FROM user_totp WHERE user_id = u.id AND confirmed_at IS NOT NULL),
                 'passkeys', (SELECT count(*)::int FROM passkeys WHERE user_id = u.id),

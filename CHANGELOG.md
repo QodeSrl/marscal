@@ -4,6 +4,21 @@ Notable changes to Marscal. The format follows [Keep a Changelog](https://keepac
 and versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor version can
 contain breaking changes.
 
+## [Unreleased]
+
+### Added
+
+- People can ask to delete their account, in their settings and in the app, and take the request
+  back. The other administrators and `MARSCAL_ACCOUNT_REQUESTS_EMAIL` get it by email.
+- `MARSCAL_REVIEW_EMAIL` and `MARSCAL_REVIEW_CODE` give the reviewers of the app stores an account
+  whose code is not sent by email.
+- A command that makes the files for the App Store and Google Play.
+
+### Changed
+
+- The app offers notifications only when the server has the keys to send them.
+- The privacy notice covers the app and requests to delete an account.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

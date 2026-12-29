@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { type Api, createApi } from "./api";
-import { type PushState, pushAllowed, turnOnPush } from "./push";
+import { type PushState, pushAllowed, serverCanPush, turnOnPush } from "./push";
 import { signIn as openSignIn } from "./sign-in";
 import * as storage from "./storage";
 
@@ -25,6 +25,8 @@ interface Session {
   signIn: (server: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   push: PushState;
+  /** False until the server says that it can send notifications to this phone. */
+  canPush: boolean;
   setPush: (on: boolean) => Promise<PushState>;
 }
 
@@ -35,6 +37,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<unknown>();
   const [push, setPushState] = useState<PushState>("off");
+  const [canPush, setCanPush] = useState(false);
 
   useEffect(() => {
     void storage.load().then(setSaved);
@@ -71,12 +74,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [api]);
   useEffect(() => void reload(), [reload]);
 
+  useEffect(() => {
+    if (!api) return setCanPush(false);
+    void serverCanPush(api).then(setCanPush, () => setCanPush(false));
+  }, [api]);
+
   // The address of a phone can change, so it is sent again at each start.
   const wanted = saved?.push;
   useEffect(() => {
-    if (!api || !wanted) return;
+    if (!api || !wanted || !canPush) return;
     void turnOnPush(api, false).then(setPushState, () => setPushState("unavailable"));
-  }, [api, wanted]);
+  }, [api, wanted, canPush]);
 
   const signIn = useCallback(async (address: string) => {
     const key = await openSignIn(address);
@@ -110,8 +118,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ saved, api, me, error, reload, signIn, signOut, push, setPush }),
-    [saved, api, me, error, reload, signIn, signOut, push, setPush],
+    () => ({ saved, api, me, error, reload, signIn, signOut, push, canPush, setPush }),
+    [saved, api, me, error, reload, signIn, signOut, push, canPush, setPush],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
