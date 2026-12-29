@@ -34,8 +34,10 @@ const DEVICE_DAYS = 30;
 /** All that the app needs. A lost phone cannot add a passkey, an API key or an administrator. */
 const ALLOWED: [method: string, path: RegExp][] = [
   ["GET", /^\/api\/(me|event-types|schedules|out-of-office|bookings)$/],
-  ["GET", /^\/api\/bookings\/:uid$/],
+  ["GET", /^\/api\/bookings\/:uid(\/proposal\/slots)?$/],
   ["POST", /^\/api\/bookings\/:uid\/(confirm|reject|cancel|request-reschedule)$/],
+  ["POST", /^\/api\/bookings\/:uid\/proposal$/],
+  ["DELETE", /^\/api\/bookings\/:uid\/proposal$/],
   ["PUT", /^\/api\/schedules\/:id$/],
   ["POST", /^\/api\/out-of-office$/],
   ["DELETE", /^\/api\/out-of-office\/:id$/],

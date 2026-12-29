@@ -207,6 +207,55 @@ describe.skipIf(!(await databaseAvailable()))("the app on a phone", () => {
     expect(sent).toHaveLength(4);
   });
 
+  it("tells the app that phones can sign in", async () => {
+    expect((await client(h)("GET", "/api/auth/config")).body.phoneSignIn).toBe(true);
+  });
+
+  it("offers new times from a phone and tells it the answer", async () => {
+    await h.db.query("DELETE FROM sessions WHERE device_id IS NOT NULL");
+    const phone = client(h, await phoneToken(h.app, session));
+    await phone("PUT", "/api/me/device/push", { push: { service: "apns", token: "abc" } });
+    const event = await host("POST", "/api/event-types", {
+      slug: "review",
+      title: "Review",
+      durationMinutes: 30,
+      minimumNoticeMinutes: 0,
+    });
+    const tuesday = new Date(Date.parse(monday) + 86_400_000).toISOString().slice(0, 10);
+    const at = (time: string) => `${tuesday}T${time}:00.000Z`;
+    const booked = await client(h)("POST", "/api/public/bookings", {
+      eventTypeId: event.body.id,
+      start: at("10:00"),
+      attendee: { name: "Gail Guest", email: "gail@example.com", timezone: "Europe/Rome" },
+    });
+    expect(booked.status, JSON.stringify(booked.body)).toBe(201);
+    await h.drain();
+    sent.length = 0;
+
+    const { uid, manageToken: token } = booked.body;
+    const offer = `/api/bookings/${uid}/proposal`;
+    const range = new URLSearchParams({ start: at("08:00"), end: at("15:00") });
+    const { slots } = (await phone("GET", `${offer}/slots?${range}`)).body;
+    expect(slots).toContainEqual({ start: at("12:00") });
+    const propose = () => phone("POST", offer, { starts: [at("12:00")] });
+    const reply = (what: string, body: object) =>
+      client(h)("POST", `/api/public/bookings/${uid}/proposal/${what}`, { token, ...body });
+
+    expect((await propose()).status).toBe(204);
+    expect((await phone("DELETE", offer)).status).toBe(204);
+    await propose();
+    await reply("decline", { message: "Private note" });
+    await h.drain();
+    // Their own offer is not news to them, and neither is taking it back.
+    expect(sent.map((m) => m.title)).toEqual(["New time declined"]);
+    await propose();
+    expect((await reply("accept", { start: at("12:00") })).status).toBeLessThan(300);
+    await h.drain();
+    expect(sent.map((m) => m.title)).toEqual(["New time declined", "New time accepted"]);
+    expect(sent[1]?.body).toMatch(/^Review · Tue \d+ \w{3}, 1[34]:00$/);
+    expect(JSON.stringify(sent)).not.toMatch(/Gail|gail|Private/);
+  });
+
   it("signs a phone out with its person", async () => {
     const phone = client(h, await phoneToken(h.app, session));
     expect((await phone("GET", "/api/me")).status).toBe(200);

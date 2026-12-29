@@ -202,7 +202,12 @@ function headline(event: BookingEvent, b: BookingDetails): string | undefined {
     case "created":
       return b.status === "pending" ? "New request to approve" : "New booking";
     case "rescheduled":
+      if (event.offerFor) return "New time accepted";
       return b.status === "pending" ? "New time to approve" : "Booking moved";
+    case "proposal_declined":
+      return "New time declined";
+    case "proposal_expired":
+      return "No answer about the new time";
     case "seat_added":
       return "New guest";
     case "seat_cancelled":

@@ -89,6 +89,7 @@ export async function authRoutes(app: TypedApp, deps: AppDeps): Promise<void> {
       calendarProviders: { google: !!config.google, microsoft: !!config.microsoft },
       feedback: !!config.feedback?.secretKey,
       sourceUrl: config.sourceUrl ?? null,
+      phoneSignIn: true,
     }),
   );
   app.get<{ Querystring: { returnTo?: string } }>("/api/auth/login", async (req, reply) => {

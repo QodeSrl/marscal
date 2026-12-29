@@ -80,6 +80,8 @@ export const AuthConfig = T.Object({
   feedback: T.Boolean(),
   /** Where to get this instance's source code; null hides the link. */
   sourceUrl: Nullable(T.String()),
+  /** Whether the app for iOS and Android can sign in. Older servers do not send it. */
+  phoneSignIn: T.Boolean(),
 });
 export type AuthConfig = Static<typeof AuthConfig>;
 

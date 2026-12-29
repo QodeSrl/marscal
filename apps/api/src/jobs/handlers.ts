@@ -157,7 +157,7 @@ async function dispatchBookingEvent(
   deps.onBookingEvent?.(event);
 }
 
-/** An offer of new times only sends emails: calendars and webhooks follow the booking itself. */
+/** An offer of new times only tells people: calendars and webhooks follow the booking itself. */
 async function announceProposal(deps: HandlerDeps, event: ProposalEvent): Promise<void> {
   const b = await loadBookingDetails(deps.db, event.bookingId);
   const proposal = await loadProposalDetails(deps.db, event.proposalId);
@@ -169,6 +169,7 @@ async function announceProposal(deps: HandlerDeps, event: ProposalEvent): Promis
   const messages = bookingEmails(email, { type: event.type, proposal }, b);
   await withTx(deps.db, async (tx) => {
     for (const m of messages) await enqueue(tx, "email.send", m, { maxAttempts: 6 });
+    if (deps.push) await enqueuePush(tx, event, b);
   });
   deps.onBookingEvent?.(event);
 }
