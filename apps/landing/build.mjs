@@ -39,7 +39,7 @@ const inline = (s) =>
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/`(.+?)`/g, "<code>$1</code>")
     .replace(
-      /\[([^\]]+)\]\((https:\/\/[^\s()]+|mailto:[^\s()]+|\/[a-z/]+)\)/g,
+      /\[([^\]]+)\]\((https:\/\/[^\s()]+|mailto:[^\s()]+|\/[a-z/-]+)\)/g,
       '<a href="$2">$1</a>',
     );
 

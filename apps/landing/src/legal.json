@@ -587,7 +587,7 @@
           "paragraphs": [
             "We delete your profile and photo, your ways to sign in, connected calendars, event types, working hours, booking page and the bookings of your own workspace. Events that are already in the calendars of your guests stay there.",
             "If you belong to an organisation with other members, its bookings stay with the organisation, which decides how long to keep them. We remove your access and tell its administrators.",
-            "We keep orders, invoices and proof of accepted terms for as long as the law requires. Backups expire within 90 days. The [privacy notice](/privacy/) has the details."
+            "We keep orders, invoices and proof of accepted terms for as long as the law requires. Routine backups expire within 90 days. The [privacy notice](/privacy/) has the details, also about other recovery copies."
           ]
         },
         {
