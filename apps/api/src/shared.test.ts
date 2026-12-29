@@ -13,6 +13,7 @@ import { sha256 } from "./lib/crypto.js";
 import { EMPTY_COMPANY } from "./modules/company.js";
 import { MemoryMailer } from "./notifications/mailer.js";
 import { APPS, appClientFetch, callTool, connect, form, rpc } from "./test/connected-app.js";
+import { phoneToken } from "./test/device.js";
 import { adminUrl, client, databaseAvailable, upcomingMonday } from "./test/harness.js";
 
 describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => {
@@ -122,6 +123,20 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     expect((await request("GET", "/api/me")).status).toBe(401);
     expect((await request("POST", "/api/auth/session", data)).status).toBe(401);
     expect(await app.marscal.shared?.resolve("session", sha256(cookie).toString("hex"))).toBeNull();
+  });
+
+  it("signs a phone in to the workspace of its person", async () => {
+    const [ida, ben] = [await signIn("ida@example.test"), await signIn("ben@example.test")];
+    const phones = [];
+    for (const person of [ida, ben])
+      phones.push(client({ app }, await phoneToken(app, person.cookie)));
+    expect((await phones[0]?.("GET", "/api/me"))?.body.email).toBe("ida@example.test");
+    expect((await phones[1]?.("GET", "/api/me"))?.body.email).toBe("ben@example.test");
+    const [device] = (await ida.request("GET", "/api/me/devices")).body;
+    expect((await ben.request("DELETE", `/api/me/devices/${device.id}`)).status).toBe(404);
+    expect((await ida.request("DELETE", `/api/me/devices/${device.id}`)).status).toBe(204);
+    expect((await phones[0]?.("GET", "/api/me"))?.status).toBe(401);
+    expect((await phones[1]?.("GET", "/api/me"))?.status).toBe(200);
   });
 
   it("gives every workspace a turn, whatever another one has queued", async () => {

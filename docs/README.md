@@ -8,6 +8,7 @@
 
 **Work on Marscal**
 - [Development](development.md): local setup, tests, releases.
+- [Mobile app](mobile.md): run, build and publish the app for iOS and Android.
 - [Architecture](ARCHITECTURE.md): structure, data model, decisions.
 - [Design system](design-system.md): tokens, components and page patterns.
 - [Brand](brand.md): palette, type and logo.

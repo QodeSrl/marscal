@@ -16,6 +16,8 @@ export interface SessionUser {
   enrollmentRequired: boolean;
   /** Set when the request authenticated with an API key instead of a session. */
   viaApiKey?: boolean;
+  /** Set when the Marscal app on a phone made the request. */
+  deviceId?: string;
   /** Set when a connected app made the request with the token this person allowed it. */
   app?: { grantId: string; clientId: string; name: string; scopes: string[] };
 }
@@ -26,7 +28,7 @@ export const HAS_SECOND_FACTOR = `(EXISTS (SELECT 1 FROM user_totp t WHERE t.use
 
 export const TWO_FACTOR_REQUIRED = `COALESCE((SELECT (value->>'requireTwoFactor')::boolean FROM instance_settings WHERE key = 'general'), false)`;
 
-const USER_COLUMNS = `u.id, u.email, u.name, u.username, u.timezone, u.is_admin AS "isAdmin", u.idp_groups AS "idpGroups",
+export const USER_COLUMNS = `u.id, u.email, u.name, u.username, u.timezone, u.is_admin AS "isAdmin", u.idp_groups AS "idpGroups",
   u.auth_kind AS "authMethod",
   (u.auth_kind = 'email' AND ${TWO_FACTOR_REQUIRED} AND NOT ${HAS_SECOND_FACTOR}) AS "enrollmentRequired"`;
 

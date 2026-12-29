@@ -9,6 +9,7 @@ export * from "./cloud.js";
 export * from "./common.js";
 export * from "./company.js";
 export * from "./connected-apps.js";
+export * from "./devices.js";
 export * from "./events.js";
 export * from "./identity.js";
 export * from "./integrations.js";

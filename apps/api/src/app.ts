@@ -25,6 +25,7 @@ import {
   type OidcMethods,
   requireAddress,
 } from "./auth/authentication.js";
+import { DEVICE_PREFIX, deviceMayUse, deviceRoutes, findDeviceUser } from "./auth/devices.js";
 import { emailLoginRoutes } from "./auth/email-login.js";
 import { identityAdmitted } from "./auth/invitations.js";
 import { authRoutes, SESSION_COOKIE } from "./auth/routes.js";
@@ -43,7 +44,7 @@ import {
 } from "./feedback/routes.js";
 import { registerHandlers } from "./jobs/handlers.js";
 import { JobWorker } from "./jobs/queue.js";
-import { HttpError, PG, pgCode } from "./lib/errors.js";
+import { forbidden, HttpError, PG, pgCode } from "./lib/errors.js";
 import { Metrics } from "./lib/metrics.js";
 import { SecretBox } from "./lib/secretbox.js";
 import { AppClients, type FetchClient } from "./mcp/clients.js";
@@ -71,6 +72,7 @@ import { securityRoutes } from "./modules/security.js";
 import { teamRoutes } from "./modules/teams.js";
 import { userRoutes } from "./modules/users.js";
 import { LogMailer, type Mailer, SmtpMailer } from "./notifications/mailer.js";
+import { type PushSender, StorePushSender } from "./notifications/push.js";
 import { resolvePath, scopeRequests } from "./shared-routing.js";
 
 export type TypedApp = FastifyInstance<
@@ -117,6 +119,7 @@ export interface BuildOptions {
   oidcFactory?: OidcFactory;
   notifier?: Notifier;
   mailer?: Mailer;
+  pushSender?: PushSender;
   calendarClientFactory?: ClientFactory;
   /** Reads the document in which an app that wants to connect describes itself. */
   appClientFetch?: FetchClient;
@@ -166,6 +169,7 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
       publicUrl: config.publicUrl,
       secret: config.encryptionKey,
     },
+    push: opts.pushSender ?? (config.push && new StorePushSender(config.push)),
     onBookingEvent: (e) => metrics.bookingEvents.inc({ type: e.type }),
   });
   app.decorate("marscal", {
@@ -296,6 +300,12 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
       req.user = await findApiKeyUser(db, auth.slice(7));
       return;
     }
+    if (auth?.startsWith(`Bearer ${DEVICE_PREFIX}`)) {
+      req.user = await findDeviceUser(db, auth.slice(7));
+      if (req.user && !deviceMayUse(req.method, req.routeOptions.url))
+        throw forbidden("Do this in the browser");
+      return;
+    }
     const token = req.cookies[SESSION_COOKIE];
     if (token) req.user = await findSessionUser(db, token);
   });
@@ -385,6 +395,7 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
 
   for (const register of [
     authRoutes,
+    deviceRoutes,
     emailLoginRoutes,
     securityRoutes,
     userRoutes,

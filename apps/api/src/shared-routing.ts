@@ -1,5 +1,6 @@
 import type { FastifyRequest } from "fastify";
 import type { TypedApp } from "./app.js";
+import { DEVICE_PREFIX } from "./auth/devices.js";
 import type { PendingLogin } from "./auth/oidc.js";
 import { LOGIN_COOKIE, SESSION_COOKIE } from "./auth/routes.js";
 import { API_KEY_PREFIX } from "./auth/sessions.js";
@@ -61,6 +62,9 @@ async function resolve(req: FastifyRequest, db: SharedDatabase, config: Config) 
     const token = req.cookies.marscal_mfa;
     return token ? db.resolve("mfa", hash(token)) : null;
   }
+  // The code is the first secret of the session that it becomes.
+  if (route === "/api/auth/device/token")
+    return db.resolve("session", hash((req.body as { code: string }).code));
   if (route === "/api/auth/config") {
     if (organisation) return db.resolve("organisation", organisation);
     return typeof query.path === "string" ? resolvePath(db, query.path) : null;
@@ -97,6 +101,7 @@ async function resolve(req: FastifyRequest, db: SharedDatabase, config: Config) 
   }
   if (!route.startsWith("/api/")) return null;
   if (bearer?.startsWith(API_KEY_PREFIX)) return db.resolve("api_key", hash(bearer));
+  if (bearer?.startsWith(DEVICE_PREFIX)) return db.resolve("session", hash(bearer));
   const session = req.cookies[SESSION_COOKIE];
   return session ? db.resolve("session", hash(session)) : null;
 }

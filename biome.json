@@ -6,6 +6,10 @@
       "!**/dist",
       "!**/node_modules",
       "!**/coverage",
+      "!apps/mobile/.expo",
+      "!apps/mobile/expo-env.d.ts",
+      "!apps/mobile/android",
+      "!apps/mobile/ios",
       "!apps/landing/src/*.html",
       "!**/*.md",
       "!**/*.yaml",
@@ -30,5 +34,20 @@
       "quoteStyle": "double",
       "semicolons": "always"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/mobile/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": { "skip": ["NativeTabs.Trigger.Label"] }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

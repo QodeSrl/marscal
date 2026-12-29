@@ -48,6 +48,7 @@ const TeamPage = lazyNamed(() => import("./pages/app/Teams"), "TeamPage");
 const TeamsPage = lazyNamed(() => import("./pages/app/Teams"), "TeamsPage");
 const WebhooksPage = lazyNamed(() => import("./pages/app/Webhooks"), "WebhooksPage");
 const WorkflowsPage = lazyNamed(() => import("./pages/app/Workflows"), "WorkflowsPage");
+const PhoneSignInPage = lazyNamed(() => import("./pages/PhoneSignIn"), "PhoneSignInPage");
 const Shell = lazyNamed(() => import("./components/Shell"), "Shell");
 const SettingsLayout = lazyNamed(() => import("./components/SettingsLayout"), "SettingsLayout");
 const OrganisationLayout = lazyNamed(
@@ -86,6 +87,14 @@ createRoot(document.getElementById("root") as HTMLElement).render(
                   element={
                     <RequireAuth>
                       <ConnectPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/app/phone"
+                  element={
+                    <RequireAuth>
+                      <PhoneSignInPage />
                     </RequireAuth>
                   }
                 />

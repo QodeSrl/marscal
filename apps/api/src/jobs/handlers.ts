@@ -27,6 +27,7 @@ import { bookingEmails } from "../notifications/booking-emails.js";
 import { withOrganisation } from "../notifications/brand.js";
 import type { EmailContext } from "../notifications/email-layout.js";
 import type { Mailer, MailMessage } from "../notifications/mailer.js";
+import { deliverPush, enqueuePush, type PushJob, type PushSender } from "../notifications/push.js";
 import { cancelGroup, enqueue, type JobContext, type JobWorker } from "./queue.js";
 
 export interface HandlerDeps {
@@ -36,6 +37,8 @@ export interface HandlerDeps {
   mailer: Mailer;
   calendars: CalendarService;
   email: EmailContext;
+  /** Unset without keys for Apple or Google. */
+  push?: PushSender;
   /** Called for every booking event, e.g. to update metrics. */
   onBookingEvent?: (event: BookingEvent) => void;
 }
@@ -81,6 +84,7 @@ async function dispatchBookingEvent(
 
   await withTx(deps.db, async (tx) => {
     for (const m of messages) await enqueue(tx, "email.send", m, { maxAttempts: 6 });
+    if (deps.push) await enqueuePush(tx, event, b);
     if (linkIsLate) {
       // One for each booking, however many of its events went out without the link.
       const groupKey = `late-link:${b.id}`;
@@ -153,7 +157,7 @@ async function dispatchBookingEvent(
   deps.onBookingEvent?.(event);
 }
 
-/** An offer of new times only sends emails: calendars and webhooks follow the booking itself. */
+/** An offer of new times only tells people: calendars and webhooks follow the booking itself. */
 async function announceProposal(deps: HandlerDeps, event: ProposalEvent): Promise<void> {
   const b = await loadBookingDetails(deps.db, event.bookingId);
   const proposal = await loadProposalDetails(deps.db, event.proposalId);
@@ -165,6 +169,7 @@ async function announceProposal(deps: HandlerDeps, event: ProposalEvent): Promis
   const messages = bookingEmails(email, { type: event.type, proposal }, b);
   await withTx(deps.db, async (tx) => {
     for (const m of messages) await enqueue(tx, "email.send", m, { maxAttempts: 6 });
+    if (deps.push) await enqueuePush(tx, event, b);
   });
   deps.onBookingEvent?.(event);
 }
@@ -262,6 +267,9 @@ export function registerHandlers(worker: JobWorker, deps: HandlerDeps): void {
   worker.register("email.send", async (m: MailMessage) => {
     if (deps.config) await requireEmailAllowance(deps.db, deps.config);
     await deps.mailer.send(m);
+  });
+  worker.register("push.send", async (job: PushJob) => {
+    if (deps.push) await deliverPush(deps.db, deps.push, job);
   });
   worker.register("calendar.sync", (p: { bookingId: string; action: "upsert" | "delete" }, ctx) =>
     deps.calendars.syncBooking(p.bookingId, p.action, ctx.jobId),
