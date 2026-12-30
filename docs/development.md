@@ -60,9 +60,9 @@ Maintainers only:
 3. Tag that commit `vX.Y.Z` and push the tag.
 
 The Release workflow checks that tag and versions agree, creates the GitHub release and, when
-the repository is public, publishes `ghcr.io/infrarhq/marscal-app:X.Y.Z` for AMD64 and ARM64.
+the repository is public, publishes `ghcr.io/qodesrl/marscal-app:X.Y.Z` for AMD64 and ARM64.
 Tags never move. A mistake gets a new version.
 
-The [previous repository](https://github.com/infrarhq/marscal-archive) has a separate
+The [previous repository](https://github.com/QodeSrl/marscal-archive) has a separate
 history through 0.6.0. Start with a fresh clone of this repository to avoid mixing tags
 from the two release series.
