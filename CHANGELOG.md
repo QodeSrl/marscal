@@ -6,6 +6,8 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-30
+
 ### Changed
 
 - A new event type starts with the meeting service of the calendar: Google Meet for Google, Teams
@@ -14,6 +16,12 @@ contain breaking changes.
 - **Breaking, API and connected apps:** creating an event type without `location` fails with
   `location_required` when the calendar has no meeting service. Send `{"kind": "video"}` to keep
   the generated link. Updating an event type without `location` now keeps the current one.
+
+### Upgrading from 0.5.0
+
+One migration adds a column and runs by itself. For calendars that are already connected, the
+default appears after the next check of the account, within an hour or so. Pull the image from
+`ghcr.io/byqode/marscal-app:0.6.0`.
 
 ## [0.5.0] - 2026-12-30
 
@@ -133,6 +141,7 @@ Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/mars
 Back up your installation first. Keep your database, configuration and keys. The migration
 history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/byqode/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
 
+[0.6.0]: https://github.com/byqode/marscal/releases/tag/v0.6.0
 [0.5.0]: https://github.com/byqode/marscal/releases/tag/v0.5.0
 [0.4.0]: https://github.com/byqode/marscal/releases/tag/v0.4.0
 [0.3.0]: https://github.com/byqode/marscal/releases/tag/v0.3.0
