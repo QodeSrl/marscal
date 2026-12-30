@@ -69,4 +69,25 @@ export default {
   "settings.groups.title": "Identity provider groups",
   "settings.groups.description": "Synced at every sign in. They can grant team memberships.",
   "settings.groups.empty": "Your identity provider did not send any groups.",
+
+  "settings.delete.title": "Delete account",
+  "settings.delete.hint": "Ask to delete your account and its data.",
+  "settings.delete.whatCloud":
+    "We delete your account within 30 days and write to you when it is done. Bookings of an organisation stay with it. Cancel an open Team subscription in Billing first.",
+  "settings.delete.what":
+    "The administrators of this Marscal get your request and complete it. Bookings of an organisation stay with it.",
+  "settings.delete.action": "Delete my account",
+  "settings.delete.confirmTitle": "Delete your account?",
+  "settings.delete.confirmCloud":
+    "Within 30 days we delete your account, your booking page and your bookings. Until then everything works and you can change your mind here. After that nothing can be restored.",
+  "settings.delete.confirm":
+    "The administrators of this Marscal get your request. Until they complete it everything works and you can change your mind here.",
+  "settings.delete.confirmLabel": "Ask to delete it",
+  "settings.delete.asked": "Request sent. Check your email",
+  "settings.delete.pendingCloud":
+    "You asked to delete your account on {date}. We complete it within 30 days. Until then you can use it as before.",
+  "settings.delete.pending":
+    "You asked to delete your account on {date}. Until an administrator completes it you can use it as before.",
+  "settings.delete.keep": "Keep my account",
+  "settings.delete.kept": "Your account stays",
 } as const;

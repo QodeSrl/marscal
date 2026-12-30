@@ -7,6 +7,15 @@ import type { Api } from "./api";
 /** The same channel as in apps/api/src/notifications/push.ts. */
 const CHANNEL = "bookings";
 
+/**
+ * Whether this server has the keys for this phone. One without them must not make people allow
+ * notifications that never come. Servers before 0.4 do not say, and none of them has the keys.
+ */
+export async function serverCanPush(api: Api): Promise<boolean> {
+  const { phoneNotifications } = await api.config();
+  return !!phoneNotifications?.[Platform.OS === "ios" ? "ios" : "android"];
+}
+
 /** `unavailable`: this server, or this phone, has no notification service. */
 export type PushState = "on" | "off" | "blocked" | "unavailable";
 

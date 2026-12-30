@@ -4,6 +4,8 @@ expo-env.d.ts
 # Made by `expo prebuild` and `expo run`
 ios/
 android/
+# Made by scripts/release.mjs
+release/
 # Keys and the files of Apple and Google
 google-services.json
 GoogleService-Info.plist

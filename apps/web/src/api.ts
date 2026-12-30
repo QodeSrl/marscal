@@ -194,6 +194,8 @@ export const api = {
   inviteMember: (b: InviteMember) => post<Invitation>("/api/invitations", b),
   revokeInvitation: (id: string) => del(`/api/invitations/${id}`),
   updateMe: (b: UpdateMe) => patch<Me>("/api/me", b),
+  requestDeletion: () => post<void>("/api/me/deletion", {}),
+  withdrawDeletion: () => del("/api/me/deletion"),
   setPhoto: (picture: Blob) => put<Me>("/api/me/photo", picture),
   removePhoto: () => delResult<Me>("/api/me/photo"),
   users: (q = "") => get<UserSummary[]>(`/api/users?${qs({ q })}`),

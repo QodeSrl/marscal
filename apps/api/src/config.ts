@@ -94,7 +94,11 @@ export interface Config {
     domains: string[];
     /** Email accounts with these addresses are instance admins. */
     adminEmails: string[];
+    /** One account for the reviewers of the app stores, whose code never changes and is not sent. */
+    review?: { email: string; code: string };
   };
+  /** Whoever runs the server gets the requests to delete an account here. */
+  accountRequestsEmail?: string;
   /**
    * Infrar's Feedback module. Without a secret key the relay answers 503
    * FEEDBACK_RELAY_NOT_CONFIGURED and forwards nothing; unset in tests.
@@ -146,6 +150,18 @@ function instanceName(v: string | undefined): string {
 }
 
 /** The sender as inboxes show it: a lowercase "marscal" display name reads "Marscal". */
+/** Reviewers of the app stores cannot read a mailbox, so one account has a code that stays. */
+function reviewAccount(env: NodeJS.ProcessEnv): Config["emailLogin"]["review"] {
+  const email = env.MARSCAL_REVIEW_EMAIL?.trim().toLowerCase();
+  const code = env.MARSCAL_REVIEW_CODE?.trim();
+  if (!email && !code) return undefined;
+  if (!email?.includes("@") || !/^\d{6}$/.test(code ?? ""))
+    throw new Error("MARSCAL_REVIEW_EMAIL needs an address and MARSCAL_REVIEW_CODE six digits");
+  if (list(env.MARSCAL_ADMIN_EMAILS).some((e) => e.toLowerCase() === email))
+    throw new Error("MARSCAL_REVIEW_EMAIL must not be an administrator");
+  return { email, code: code as string };
+}
+
 export function smtpFrom(v: string | undefined, publicUrl: string): string {
   const from = v?.trim();
   if (!from) return `Marscal <no-reply@${new URL(publicUrl).hostname}>`;
@@ -409,7 +425,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       enabled: emailLogin,
       domains: list(env.MARSCAL_EMAIL_LOGIN_DOMAINS).map((d) => d.toLowerCase()),
       adminEmails: list(env.MARSCAL_ADMIN_EMAILS).map((e) => e.toLowerCase()),
+      review: reviewAccount(env),
     },
+    accountRequestsEmail: env.MARSCAL_ACCOUNT_REQUESTS_EMAIL?.trim().toLowerCase() || undefined,
     oidc: env.OIDC_ISSUER
       ? {
           issuer: required(env, "OIDC_ISSUER"),

@@ -269,12 +269,45 @@
   margin-top: 2px;
   color: var(--icon);
 }
-.pub-fact-durations,
 .pub-fact-hosts {
   align-items: center;
 }
-.pub-fact-durations > svg {
-  margin-top: 0;
+/* Lengths to choose from: every one in view, in even rows. Never a strip that scrolls. */
+.pub-durations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+.pub-lengths.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  background: none;
+  overflow: visible;
+}
+.pub-lengths.pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pub-lengths.segmented button {
+  height: 36px;
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  .pub-lengths.segmented button:hover:not(.active) {
+    border-color: var(--border-hover);
+    background: var(--surface-2);
+  }
+}
+.pub-lengths.segmented button.active {
+  border-color: var(--text);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 0.5px var(--text);
 }
 .pub-fact-hosts .avatar-group {
   flex: none;
@@ -964,6 +997,12 @@
     flex-wrap: wrap;
     gap: var(--space-8) var(--space-20);
   }
+  .pub-durations {
+    flex: 1 0 100%;
+  }
+  .pub-lengths.segmented button {
+    height: 44px;
+  }
   .pub-desc.clamped {
     -webkit-line-clamp: 3;
   }
@@ -996,6 +1035,13 @@
   }
   .pub-mticket {
     display: flex;
+  }
+}
+
+/* There the host row is wide: the lengths sit side by side, all of one size. */
+@container pub (min-width: 680px) and (max-width: 959px) {
+  .pub-lengths.segmented {
+    grid-template-columns: repeat(auto-fill, 104px);
   }
 }
 
@@ -1048,9 +1094,6 @@
   }
   .pub-fact {
     font: var(--type-small);
-  }
-  .pub-fact-durations {
-    width: 100%;
   }
   .pub-cal-col {
     padding: var(--space-20) var(--space-16);

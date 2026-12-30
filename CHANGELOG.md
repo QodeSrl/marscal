@@ -4,6 +4,34 @@ Notable changes to Marscal. The format follows [Keep a Changelog](https://keepac
 and versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor version can
 contain breaking changes.
 
+## [Unreleased]
+
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- People can ask to delete their account, in their settings and in the app, and take the request
+  back. The other administrators and `MARSCAL_ACCOUNT_REQUESTS_EMAIL` get it by email.
+- `MARSCAL_REVIEW_EMAIL` and `MARSCAL_REVIEW_CODE` give the reviewers of the app stores an account
+  whose code is not sent by email.
+- A command that makes the files for the App Store and Google Play.
+
+### Changed
+
+- The app offers notifications only when the server has the keys to send them.
+- The privacy notice covers the app and requests to delete an account.
+
+### Fixed
+
+- Guests see every length they can choose on the booking page. With four or more the list scrolled
+  sideways under its own scrollbar.
+
+### Upgrading from 0.3.0
+
+One database migration runs at the start. No setting has to change. Set
+`MARSCAL_ACCOUNT_REQUESTS_EMAIL` if a mailbox should get the requests to delete an account. See
+[Configuration](https://github.com/infrarhq/marscal/blob/v0.4.0/docs/configuration.md).
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
@@ -77,6 +105,7 @@ Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/mars
 Back up your installation first. Keep your database, configuration and keys. The migration
 history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/infrarhq/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
 
+[0.4.0]: https://github.com/infrarhq/marscal/releases/tag/v0.4.0
 [0.3.0]: https://github.com/infrarhq/marscal/releases/tag/v0.3.0
 [0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1

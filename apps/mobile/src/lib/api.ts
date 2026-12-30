@@ -1,4 +1,5 @@
 import type {
+  AuthConfig,
   Booking,
   BookingScope,
   EventType,
@@ -96,6 +97,9 @@ export function createApi(server: string, token: string, onSignedOut: () => void
     deleteTimeAway: (id: string) => call<void>("DELETE", `/api/out-of-office/${enc(id)}`),
     setPush: (push: PushAddress["push"]) =>
       call<PushStatus>("PUT", "/api/me/device/push", { push } satisfies PushAddress),
+    config: () => call<AuthConfig>("GET", "/api/auth/config"),
+    requestDeletion: () => call<void>("POST", "/api/me/deletion", {}),
+    withdrawDeletion: () => call<void>("DELETE", "/api/me/deletion"),
     logout: () => call<unknown>("POST", "/api/auth/logout", {}),
   };
 }

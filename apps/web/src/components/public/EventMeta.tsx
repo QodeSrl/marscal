@@ -10,6 +10,13 @@ import { BookingSteps, locationIcon, locationLabelKey } from "./PublicLayout";
 /** Descriptions longer than this are clamped with Show more. */
 const LONG_DESCRIPTION = 260;
 
+/** Two or four lengths, and long labels such as "1 h 30 min", read better in rows of two. */
+function inPairs(durations: number[]): boolean {
+  return (
+    durations.length === 2 || durations.length === 4 || durations.some((d) => d > 60 && d % 60)
+  );
+}
+
 /**
  * Host panel of the booker: who, what, how long, where. `children` sit at
  * the bottom of the panel (the time zone picker, or the time ticket once a
@@ -54,9 +61,13 @@ export function EventMeta({
         <h1 className="pub-event-title">{event.title}</h1>
         <ul className="pub-facts">
           {durations.length > 1 && onDuration ? (
-            <li className="pub-fact pub-fact-durations">
-              <Icon name="clock" />
+            <li className="pub-durations">
+              <span className="pub-fact" aria-hidden="true">
+                <Icon name="clock" />
+                <span>{t("public.meta.chooseDuration")}</span>
+              </span>
               <Segmented
+                className={`pub-lengths${inPairs(durations) ? " pairs" : ""}`}
                 value={String(duration)}
                 onChange={(v) => onDuration(Number(v))}
                 label={t("public.meta.chooseDuration")}

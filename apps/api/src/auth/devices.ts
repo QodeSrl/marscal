@@ -42,6 +42,8 @@ const ALLOWED: [method: string, path: RegExp][] = [
   ["POST", /^\/api\/out-of-office$/],
   ["DELETE", /^\/api\/out-of-office\/:id$/],
   ["PUT", /^\/api\/me\/device\/push$/],
+  ["POST", /^\/api\/me\/deletion$/],
+  ["DELETE", /^\/api\/me\/deletion$/],
   ["GET", /^\/api\/auth\/config$/],
   ["POST", /^\/api\/auth\/logout$/],
 ];

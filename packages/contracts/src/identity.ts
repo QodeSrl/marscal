@@ -32,6 +32,8 @@ export const Me = T.Object({
   isAdmin: T.Boolean(),
   /** This administrator can start a new Team order from the web app. */
   canUpgradeTeam: T.Optional(T.Boolean()),
+  /** When this person asked to have the account deleted. Older servers do not send it. */
+  deletionRequestedAt: T.Optional(Nullable(IsoDateTime)),
   setupDismissed: T.Boolean(),
   idpGroups: T.Array(T.String()),
   destinationCalendarId: Nullable(Uuid),
@@ -82,6 +84,8 @@ export const AuthConfig = T.Object({
   sourceUrl: Nullable(T.String()),
   /** Whether the app for iOS and Android can sign in. Older servers do not send it. */
   phoneSignIn: T.Boolean(),
+  /** Whether this server can send notifications to the app. Older servers do not send it. */
+  phoneNotifications: T.Object({ ios: T.Boolean(), android: T.Boolean() }),
 });
 export type AuthConfig = Static<typeof AuthConfig>;
 
@@ -100,7 +104,7 @@ export const SessionStatus = T.Object({
 export type SessionStatus = Static<typeof SessionStatus>;
 
 /** Version of the managed service documents, as published in apps/landing/src/legal.json. */
-export const LEGAL_VERSION = "2026-12-28T20:10";
+export const LEGAL_VERSION = "2026-12-30T12:00";
 
 // ── Email sign in and two-factor ────────────────────────────────────────────
 

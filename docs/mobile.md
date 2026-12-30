@@ -60,5 +60,20 @@ Try the real ones on a real phone before each release.
 ## Publish
 
 Maintainers only. The identifier `io.marscal.app` is the same in both stores and never changes. The
-version comes from `package.json`, like in the other packages. Each upload to a store also needs a
-higher build number.
+version comes from `package.json`, like in the other packages. The build number follows from it. For
+the second upload of the same version set `APP_BUILD=2`.
+
+```sh
+pnpm --filter @marscal/mobile release android   # release/marscal-<version>.aab
+pnpm --filter @marscal/mobile release ios       # release/Marscal.ipa
+```
+
+- Android needs `ANDROID_UPLOAD_KEYSTORE`, a keystore with the key `upload`, and
+  `ANDROID_UPLOAD_PASSWORD`. Google Play signs the app for the phones with its own key.
+- iOS needs `APPLE_TEAM_ID` and Xcode signed in to that team.
+
+The commands upload nothing. Reviewers cannot read a mailbox: give them the account of
+`MARSCAL_REVIEW_EMAIL`, described in [Configuration](configuration.md#sign-in).
+
+Both stores ask that people can delete their account from the app. The request goes to whoever runs
+the server, see `apps/api/src/modules/account-deletion.ts`.

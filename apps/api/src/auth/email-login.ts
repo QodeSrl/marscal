@@ -142,13 +142,14 @@ export async function emailLoginRoutes(app: TypedApp, deps: AppDeps): Promise<vo
         return { sent: true as const };
       }
 
-      const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+      const review = config.emailLogin.review?.email === email ? config.emailLogin.review : null;
+      const code = review?.code ?? String(randomInt(0, 1_000_000)).padStart(6, "0");
       await db.query(
         `INSERT INTO login_codes (email, code_hash, ip, expires_at)
          VALUES ($1, $2, $3, now() + make_interval(mins => $4))`,
         [email, codeHash(email, code), clientIp(req), CODE_TTL_MINUTES],
       );
-      sendInBackground(req, loginCodeEmail(emailCtx, email, code));
+      if (!review) sendInBackground(req, loginCodeEmail(emailCtx, email, code));
       return { sent: true as const };
     },
   );

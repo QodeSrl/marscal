@@ -12,6 +12,7 @@ import { apiErrorText } from "../../components/teams/util";
 import {
   Avatar,
   Badge,
+  Button,
   buttonClass,
   CopyButton,
   ErrorNote,
@@ -22,6 +23,7 @@ import {
   Skeleton,
   TimeZoneSelect,
   useAction,
+  useConfirm,
   useLoad,
   useToast,
   Wordmark,
@@ -84,6 +86,58 @@ function ProfileSection({
       </div>
       <div className="pf-main">{children}</div>
     </section>
+  );
+}
+
+/** A request that people complete: until then the account works and the person can take it back. */
+function DeleteAccount() {
+  const t = useT();
+  const me = useMe();
+  const { refresh } = useSession();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const action = useAction();
+  const asked = me.deletionRequestedAt;
+  const cloud = me.deployment === "cloud";
+
+  const change = async () => {
+    if (!asked) {
+      const ok = await confirm({
+        title: t("settings.delete.confirmTitle"),
+        message: t(cloud ? "settings.delete.confirmCloud" : "settings.delete.confirm"),
+        confirmLabel: t("settings.delete.confirmLabel"),
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    const done = await action.run(async () => {
+      await (asked ? api.withdrawDeletion() : api.requestDeletion());
+      await refresh();
+      return true;
+    });
+    if (done) toast(t(asked ? "settings.delete.kept" : "settings.delete.asked"), "success");
+  };
+
+  return (
+    <ProfileSection title={t("settings.delete.title")} hint={t("settings.delete.hint")}>
+      <p className="small muted">
+        {asked
+          ? t(cloud ? "settings.delete.pendingCloud" : "settings.delete.pending", {
+              date: DateTime.fromISO(asked).setZone(me.timezone).toFormat("d LLL yyyy"),
+            })
+          : t(cloud ? "settings.delete.whatCloud" : "settings.delete.what")}
+      </p>
+      <ErrorNote error={action.error} />
+      <div>
+        <Button
+          variant={asked ? "secondary" : "danger"}
+          loading={action.busy}
+          onClick={() => void change()}
+        >
+          {t(asked ? "settings.delete.keep" : "settings.delete.action")}
+        </Button>
+      </div>
+    </ProfileSection>
   );
 }
 
@@ -485,6 +539,7 @@ export function SettingsPage() {
             </div>
           )}
         </ProfileSection>
+        <DeleteAccount />
       </div>
 
       <PublicPreview draft={draft} host={host} usernameValid={usernameValid} dirty={dirty} />

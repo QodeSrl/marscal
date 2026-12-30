@@ -50,6 +50,7 @@ import { SecretBox } from "./lib/secretbox.js";
 import { AppClients, type FetchClient } from "./mcp/clients.js";
 import { AUTHORIZE_PATH, oauthRoutes } from "./mcp/oauth.js";
 import { MCP_PATH, mcpRoutes } from "./mcp/server.js";
+import { accountDeletionRoutes } from "./modules/account-deletion.js";
 import { adminRoutes } from "./modules/admin.js";
 import { authenticationRoutes } from "./modules/authentication.js";
 import { automationRoutes, isPersonalReminder } from "./modules/automation.js";
@@ -318,6 +319,7 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
     "/api/me/totp",
     "/api/me/recovery-codes",
     "/api/me/security/",
+    "/api/me/deletion",
     FEEDBACK_PATH,
   ];
   app.addHook("preHandler", async (req) => {
@@ -399,6 +401,7 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
     emailLoginRoutes,
     securityRoutes,
     userRoutes,
+    accountDeletionRoutes,
     teamRoutes,
     adminRoutes,
     authenticationRoutes,
