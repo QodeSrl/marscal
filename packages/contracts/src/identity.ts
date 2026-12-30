@@ -102,7 +102,7 @@ export const SessionStatus = T.Object({
 export type SessionStatus = Static<typeof SessionStatus>;
 
 /** Version of the managed service documents, as published in apps/landing/src/legal.json. */
-export const LEGAL_VERSION = "2026-12-30T12:00";
+export const LEGAL_VERSION = "2026-12-30T13:00";
 
 // ── Email sign in and two-factor ────────────────────────────────────────────
 

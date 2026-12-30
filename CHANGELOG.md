@@ -6,6 +6,8 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
 ### Changed
 
 - The repository is `QodeSrl/marscal` on GitHub. Links to the old address still work. Images are at
@@ -17,6 +19,11 @@ contain breaking changes.
 
 - The feedback button and its `INFRAR_FEEDBACK_*` and `LANDING_FEEDBACK` settings. A server that
   still has them ignores them. `GET /api/auth/config` no longer has `feedback`.
+
+### Upgrading from 0.4.0
+
+There is no database change. Pull the image from `ghcr.io/qodesrl/marscal-app:0.5.0`: this version is
+not published at the old address. You can remove the `INFRAR_FEEDBACK_*` settings.
 
 ## [0.4.0] - 2026-12-30
 
@@ -117,6 +124,7 @@ Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/mars
 Back up your installation first. Keep your database, configuration and keys. The migration
 history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/QodeSrl/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
 
+[0.5.0]: https://github.com/QodeSrl/marscal/releases/tag/v0.5.0
 [0.4.0]: https://github.com/QodeSrl/marscal/releases/tag/v0.4.0
 [0.3.0]: https://github.com/QodeSrl/marscal/releases/tag/v0.3.0
 [0.2.0]: https://github.com/QodeSrl/marscal/releases/tag/v0.2.0
