@@ -61,6 +61,30 @@ describe("computeSlots", () => {
     expect(hours(s)).toEqual([9, 9.25, 9.5, 9.75]);
   });
 
+  it("keeps the pause of a meeting that is already booked", () => {
+    const quarters = { ...rules, slotIntervalMinutes: 15 };
+    const booked = { start: H(10), end: H(10, 30) };
+    const free = (more: Partial<typeof rules>, paused: { start: number; end: number }) =>
+      hours(
+        computeSlots({
+          hosts: [host("a", { busy: [booked], paused: [paused] })],
+          rules: { ...quarters, ...more },
+          range: day,
+          now,
+        }),
+      );
+    const after = { start: H(10), end: H(10, 45) };
+    const both = { start: H(9, 45), end: H(10, 45) };
+    // The pause after the booked meeting counts, although the new one asks for none before it.
+    expect(free({}, after)).toEqual([9, 10.75, 11]);
+    expect(free({ bufferAfterMinutes: 15 }, after)).toEqual([10.75, 11]);
+    // The pause before the booked meeting counts too.
+    expect(free({}, both)).toEqual([10.75, 11]);
+    // Two pauses share the same time: the longer one decides, they do not add up.
+    expect(free({ bufferBeforeMinutes: 15, bufferAfterMinutes: 15 }, both)).toEqual([10.75, 11]);
+    expect(free({ bufferBeforeMinutes: 30 }, after)).toEqual([9, 11]);
+  });
+
   it("applies minimum notice and booking window", () => {
     expect(
       hours(

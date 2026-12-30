@@ -109,7 +109,8 @@ Every event resolves to a list of hosts, each `fixed` or `pooled`:
 A slot is offered when every fixed host is free and, if there is a pool, at
 least one pooled host is free. "Free" means inside the host's schedule window
 and, padded by the event's buffers, clear of busy time: active bookings, out of
-office periods and events from connected calendars (`BusyProvider`). Then the
+office periods and events from connected calendars (`BusyProvider`). A slot also
+stays out of the pause that a booked meeting's own event keeps around it. Then the
 event's daily and weekly caps apply, and seated bookings with room left are
 offered as joinable slots.
 

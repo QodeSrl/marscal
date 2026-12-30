@@ -240,6 +240,42 @@ describe.skipIf(!dbUp)("marscal API", () => {
       expect(await slotsFor(eventTypeId)).toContain("12:00");
     });
 
+    it("keeps the pause after a booked meeting, for every event of the host", async () => {
+      const dora = await h.login({ subject: "pause", email: "dora@example.com", name: "Dora" });
+      const create = async (slug: string, bufferAfterMinutes: number) =>
+        (
+          await call(dora, "POST", "/api/event-types", {
+            location: { kind: "video" },
+            slug,
+            title: slug,
+            durationMinutes: 30,
+            slotIntervalMinutes: 15,
+            minimumNoticeMinutes: 0,
+            bufferAfterMinutes,
+          })
+        ).body.id as string;
+      const paused = await create("paused", 15);
+      const other = await create("other", 0);
+      const first = await book(paused, "10:00");
+      expect(first.status).toBe(201);
+      for (const id of [paused, other]) {
+        const slots = await slotsFor(id);
+        expect(slots).not.toContain("10:30");
+        expect(slots).toContain("10:45");
+        expect((await book(id, "10:30", "late@example.com")).status).toBe(409);
+      }
+      // The event without a pause can still end when the booked meeting starts.
+      expect(await slotsFor(other)).toContain("09:30");
+      // A booking does not stand in its own way when it moves.
+      const moved = await call(undefined, "POST", "/api/public/bookings", {
+        eventTypeId: paused,
+        start: at("10:30"),
+        rescheduleUid: first.body.uid,
+        manageToken: first.body.manageToken,
+      });
+      expect(moved.status).toBe(201);
+    });
+
     it("holds slots for bookings that need confirmation until the host decides", async () => {
       await call(ada, "PUT", `/api/event-types/${eventTypeId}`, {
         slug: "intro",
