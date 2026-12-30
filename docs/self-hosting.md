@@ -16,7 +16,7 @@ Every [release](https://github.com/infrarhq/marscal/releases) has a public image
 and ARM64. Take the deployment files from the same version:
 
 ```sh
-version=0.3.0    # the release you want to run
+version=0.4.0    # the release you want to run
 git clone --depth 1 --branch "v$version" https://github.com/infrarhq/marscal.git
 mkdir -m 700 marscal-instance
 cp marscal/deploy/self-hosted/{compose.yaml,check.mjs,init.sql,setup.sh,Caddyfile} marscal-instance/
@@ -24,7 +24,7 @@ cd marscal-instance
 sh setup.sh
 ```
 
-The image for this example is `ghcr.io/infrarhq/marscal-app:0.3.0`. To build it
+The image for this example is `ghcr.io/infrarhq/marscal-app:0.4.0`. To build it
 yourself instead, use a clean checkout of a reviewed revision, without secrets, backups or
 a live installation inside it, and run in the repository root:
 
@@ -154,7 +154,7 @@ If you run [version 0.6.0](https://github.com/infrarhq/marscal-archive/releases/
 use a fresh clone of this repository for the deployment files. The two repositories have
 different commits tagged `v0.1.0`. The new series continues the database migrations from
 0.6.0. Keep the existing database, keys and instance directory. When changing the image
-below, set `MARSCAL_IMAGE=ghcr.io/infrarhq/marscal-app:0.3.0`. For Helm, update both
+below, set `MARSCAL_IMAGE=ghcr.io/infrarhq/marscal-app:0.4.0`. For Helm, update both
 `image.repository` and `image.tag` as shown under [Kubernetes](#kubernetes).
 
 Rehearse with disposable data first. Choose the new release, or build the
@@ -215,7 +215,7 @@ trusted TLS proxy. Replace the version, origin, admin mailbox and domain.
 ```yaml
 image:
   repository: ghcr.io/infrarhq/marscal-app
-  tag: "0.3.0"
+  tag: "0.4.0"
 publicUrl: https://cal.example.org
 existingSecret: marscal-runtime
 config:

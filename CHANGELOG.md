@@ -6,6 +6,8 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
 ### Added
 
 - People can ask to delete their account, in their settings and in the app, and take the request
@@ -18,6 +20,12 @@ contain breaking changes.
 
 - The app offers notifications only when the server has the keys to send them.
 - The privacy notice covers the app and requests to delete an account.
+
+### Upgrading from 0.3.0
+
+One database migration runs at the start. No setting has to change. Set
+`MARSCAL_ACCOUNT_REQUESTS_EMAIL` if a mailbox should get the requests to delete an account. See
+[Configuration](https://github.com/infrarhq/marscal/blob/v0.4.0/docs/configuration.md).
 
 ## [0.3.0] - 2026-12-29
 
@@ -92,6 +100,7 @@ Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/mars
 Back up your installation first. Keep your database, configuration and keys. The migration
 history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/infrarhq/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
 
+[0.4.0]: https://github.com/infrarhq/marscal/releases/tag/v0.4.0
 [0.3.0]: https://github.com/infrarhq/marscal/releases/tag/v0.3.0
 [0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
 [0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
