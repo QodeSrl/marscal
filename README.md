@@ -23,7 +23,7 @@ team feature are part of the open source product: nothing is held back for a pai
 You need Docker, Node.js 24 and Corepack.
 
 ```sh
-git clone https://github.com/QodeSrl/marscal.git && cd marscal
+git clone https://github.com/byqode/marscal.git && cd marscal
 corepack enable && pnpm install
 cp .env.example .env
 sed -i.bak "s|^MARSCAL_ENCRYPTION_KEY=.*|MARSCAL_ENCRYPTION_KEY=$(openssl rand -base64 32)|" .env
