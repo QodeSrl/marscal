@@ -8,6 +8,13 @@ updates:
     # The types follow the Node.js version the image runs.
     ignore:
       - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
+      # Expo chooses these versions for the app. They move together with a new Expo SDK, through
+      # `npx expo install --fix` in apps/mobile. Security updates still arrive.
+      - { dependency-name: "react", update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
+      - { dependency-name: "react-dom", update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
+      - { dependency-name: "react-native", update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
+      - { dependency-name: "react-native-*", update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
+      - { dependency-name: "@react-native-community/*", update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

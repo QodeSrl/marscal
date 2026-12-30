@@ -84,8 +84,8 @@ importers:
         specifier: ^3.7.2
         version: 3.7.2
       nodemailer:
-        specifier: ^11.2.0
-        version: 11.2.0
+        specifier: ^11.4.1
+        version: 11.4.1
       openid-client:
         specifier: ^6.9.1
         version: 6.9.1
@@ -3253,8 +3253,8 @@ packages:
     resolution: {integrity: sha512-cStaBkGexA4a3nKGgUOEwSMTmRkRtj6KQGFAPpa/erYWTA72Hkc63mAP1pAC+TA96cdXdGbX5mKDojzdqRR1Kg==}
     engines: {node: '>=18'}
 
-  nodemailer@11.2.0:
-    resolution: {integrity: sha512-JZ4P/tTPelOob20ST41L/4VxkE8PST2lAgTSPsWds0mzy0tT/k3gT7tQiAYrhT72YHIY5wgx4qGGNM/pQgT6Tg==}
+  nodemailer@11.4.1:
+    resolution: {integrity: sha512-Vfj6SpGMgdMBoWm9YD3Z90aNNc8Aln5fUYFeaBebKzcAsgTJ1oBqqW/QqtQOHVbBlyMkl+6W/1ms2B7tz7K+zg==}
     engines: {node: '>=20.0.0'}
 
   noxcturnal@0.2.5:
@@ -7521,7 +7521,7 @@ snapshots:
 
   node-releases@2.0.71: {}
 
-  nodemailer@11.2.0: {}
+  nodemailer@11.4.1: {}
 
   noxcturnal@0.2.5:
     dependencies:
