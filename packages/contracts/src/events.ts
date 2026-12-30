@@ -136,6 +136,10 @@ export const EventTypeInput = T.Object(
     hidden: T.Optional(T.Boolean()),
     lockedTimezone: T.Optional(Nullable(T.String({ minLength: 1 }))),
     successRedirectUrl: T.Optional(Nullable(WebUrl)),
+    /**
+     * On create, defaults to Google Meet or Teams when every host uses that calendar provider.
+     * Without such a default it is required. On update, defaults to the current one.
+     */
     location: T.Optional(Location),
     questions: T.Optional(T.Array(Question, { maxItems: 30 })),
     /** Personal events only; team hosts always use their default schedule. */
@@ -148,6 +152,15 @@ export const EventTypeInput = T.Object(
   { additionalProperties: false },
 );
 export type EventTypeInput = Static<typeof EventTypeInput>;
+
+/** What the editor offers for the location of a new event type. */
+export const EventLocationDefaults = T.Object({
+  /** The meeting service of the hosts' calendars; null when the person has to choose. */
+  suggested: Nullable(T.Union([T.Literal("google_meet"), T.Literal("microsoft_teams")])),
+  /** Host of the links that Marscal generates, such as `meet.jit.si`. */
+  generatedHost: Nullable(T.String()),
+});
+export type EventLocationDefaults = Static<typeof EventLocationDefaults>;
 
 export const EventType = T.Object({
   id: Uuid,

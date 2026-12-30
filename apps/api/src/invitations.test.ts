@@ -105,6 +105,7 @@ describe.skipIf(!dbUp)("optional setup and member invitations", () => {
     // Each accepted invitation is one more paid user on Team.
     expect(cloud).toMatchObject({ memberCount: 3, totalCents: 3 * 12000 });
     const event = await invited("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "hello",
       title: "Hello",
       durationMinutes: 30,

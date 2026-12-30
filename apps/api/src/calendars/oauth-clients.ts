@@ -201,6 +201,7 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
       backgroundColor?: string;
       accessRole: string;
       hidden?: boolean;
+      conferenceProperties?: { allowedConferenceSolutionTypes?: string[] };
     }>("/users/me/calendarList", {
       minAccessRole: "reader",
       showHidden: "true",
@@ -219,6 +220,7 @@ export class GoogleCalendarClient extends OAuthCalendarClient {
             ? "own"
             : "shared",
       hidden: c.hidden === true,
+      meetings: c.conferenceProperties?.allowedConferenceSolutionTypes?.includes("hangoutsMeet"),
     }));
   }
 
@@ -483,6 +485,7 @@ export class MicrosoftCalendarClient extends OAuthCalendarClient {
         canEdit: boolean;
         isDefaultCalendar?: boolean;
         owner?: { address?: string };
+        allowedOnlineMeetingProviders?: string[];
       }>(`${GRAPH}/me/calendars`)) ?? [];
     const me = items.find((c) => c.isDefaultCalendar)?.owner?.address?.toLowerCase();
     return items.map((c) => {
@@ -493,6 +496,8 @@ export class MicrosoftCalendarClient extends OAuthCalendarClient {
         color: c.hexColor || null,
         readOnly: !c.canEdit,
         kind: me && owner && owner !== me ? "shared" : "own",
+        // Personal accounts have other providers here: they cannot create Teams meetings.
+        meetings: c.allowedOnlineMeetingProviders?.includes("teamsForBusiness"),
       };
     });
   }

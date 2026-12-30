@@ -155,6 +155,7 @@ describe.skipIf(!(await databaseAvailable()))("the app on a phone", () => {
     await phoneToken(h.app, session);
 
     const event = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "intro",
       title: "Intro call",
       durationMinutes: 30,
@@ -216,6 +217,7 @@ describe.skipIf(!(await databaseAvailable()))("the app on a phone", () => {
     const phone = client(h, await phoneToken(h.app, session));
     await phone("PUT", "/api/me/device/push", { push: { service: "apns", token: "abc" } });
     const event = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "review",
       title: "Review",
       durationMinutes: 30,

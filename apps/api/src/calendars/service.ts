@@ -224,16 +224,16 @@ export class CalendarService {
     if (!calendars.length) return;
     const listed = [...new Map(calendars.map((c) => [c.externalId, c])).values()];
     await this.db.query(
-      `INSERT INTO calendars (connection_id, external_id, name, color, read_only, kind, check_conflicts, found_at)
+      `INSERT INTO calendars (connection_id, external_id, name, color, read_only, kind, check_conflicts, found_at, meetings)
        SELECT $1, r."externalId", r.name, r.color, r."readOnly", COALESCE(r.kind, 'own'),
-              $3 OR COALESCE(r.kind, 'own') = 'own', CASE WHEN $3 THEN NULL ELSE now() END
+              $3 OR COALESCE(r.kind, 'own') = 'own', CASE WHEN $3 THEN NULL ELSE now() END, r.meetings
          FROM jsonb_to_recordset($2::jsonb)
-              AS r("externalId" text, name text, color text, "readOnly" boolean, kind text, hidden boolean)
+              AS r("externalId" text, name text, color text, "readOnly" boolean, kind text, hidden boolean, meetings boolean)
         WHERE r.hidden IS NOT TRUE
            OR EXISTS (SELECT 1 FROM calendars WHERE connection_id = $1 AND external_id = r."externalId")
        ON CONFLICT (connection_id, external_id) DO UPDATE
          SET name = EXCLUDED.name, color = EXCLUDED.color, read_only = EXCLUDED.read_only,
-             kind = EXCLUDED.kind, missing_since = NULL`,
+             kind = EXCLUDED.kind, meetings = EXCLUDED.meetings, missing_since = NULL`,
       [connectionId, JSON.stringify(listed), connecting],
     );
     await this.db.query(

@@ -348,6 +348,7 @@ describe.skipIf(!radicaleUp)("CalDAV against Radicale", () => {
       expect(conn.status, JSON.stringify(conn.body)).toBe(201);
       const e = (
         await host("POST", "/api/event-types", {
+          location: { kind: "video" },
           slug: "dav",
           title: "DAV",
           durationMinutes: 60,

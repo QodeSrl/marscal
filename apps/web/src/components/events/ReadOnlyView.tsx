@@ -105,7 +105,7 @@ export function ReadOnlySection({
                 label: t("events.location.title"),
                 value: (
                   <>
-                    {t(`events.location.${form.locationKind}`)}
+                    {form.locationKind ? t(`events.location.${form.locationKind}`) : none}
                     {location && <span className="muted">{` · ${location}`}</span>}
                   </>
                 ),

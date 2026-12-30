@@ -6,6 +6,15 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- A new event type starts with the meeting service of the calendar: Google Meet for Google, Teams
+  for Microsoft 365. When there is none, the person chooses the location. The link generated from
+  `MARSCAL_VIDEO_URL_TEMPLATE` is no longer the default. Existing event types keep their location.
+- **Breaking, API and connected apps:** creating an event type without `location` fails with
+  `location_required` when the calendar has no meeting service. Send `{"kind": "video"}` to keep
+  the generated link. Updating an event type without `location` now keeps the current one.
+
 ## [0.5.0] - 2026-12-30
 
 ### Changed

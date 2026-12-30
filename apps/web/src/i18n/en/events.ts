@@ -209,6 +209,9 @@ export default {
   "events.location.microsoft_teamsHint":
     "Create a Teams link automatically. Each host needs a Microsoft destination calendar and an account that supports Teams meetings.",
   "events.location.videoHint": "A unique meeting link for each booking.",
+  "events.location.generated": "Generated link",
+  "events.location.generatedHint": "Marscal makes a new link on {host} for each booking.",
+  "events.location.missing": "Location to choose",
   "events.location.link": "Fixed link",
   "events.location.linkHint": "The same link every time, like your meeting room.",
   "events.location.in_person": "In person",
@@ -396,6 +399,7 @@ export default {
   "events.error.slug":
     "Use lowercase letters, numbers and hyphens, starting with a letter or number.",
   "events.error.duration": "Choose a length between 5 and 720 minutes.",
+  "events.error.location": "Choose where the meeting takes place.",
   "events.error.url": "Enter a full URL starting with https://",
   "events.error.address": "Enter an address.",
   "events.error.notice": "Enter a whole number, up to one year.",

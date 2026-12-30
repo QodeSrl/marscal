@@ -115,6 +115,8 @@ offered as joinable slots.
 
 Disabled fixed participants make an event unavailable instead of being silently
 dropped. Native video events also require matching writable destination calendars.
+`calendars.meetings` holds whether the provider allows such meetings. It decides the default
+location of new event types.
 In cloud mode, new bookings additionally enforce selected hosts and the effective
 plan at booking time. Trial expiry does not cancel existing bookings.
 

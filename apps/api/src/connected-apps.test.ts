@@ -90,6 +90,7 @@ describe.skipIf(!(await databaseAvailable()))("connected apps", () => {
     host = client(h, hostSession);
     otherSession = await h.login({ subject: "3", email: "otto@example.com", name: "Otto" });
     const event = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "intro",
       title: "Intro call",
       durationMinutes: 30,
@@ -604,6 +605,7 @@ describe.skipIf(!(await databaseAvailable()))("connected apps", () => {
 
   it("cuts a long list of free times after a whole day", async () => {
     const event = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "short",
       title: "Short",
       durationMinutes: 5,

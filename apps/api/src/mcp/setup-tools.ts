@@ -100,7 +100,7 @@ const EVENT_SETTINGS = {
   requiresConfirmation: about(e.requiresConfirmation, "True when a host approves each booking."),
   location: about(
     e.location,
-    "Where it takes place. google_meet and microsoft_teams need a connected calendar of that provider as the destination. video is a meeting link made by Marscal.",
+    "Where it takes place. google_meet and microsoft_teams need a connected calendar of that provider as the destination. video is a meeting link made by Marscal: use it only when the person asks for it.",
   ),
   questions: about(
     e.questions,
@@ -162,7 +162,7 @@ const EVENT_TYPE_TOOLS = [
     name: "create_event_type",
     title: "Create an event type",
     description:
-      "Creates a personal event type that guests can book right away. Settings left out get the usual defaults: 2 hours of notice, 60 days ahead, listed on the public page.",
+      "Creates a personal event type that guests can book right away. Settings left out get the usual defaults: 2 hours of notice, 60 days ahead, listed on the public page. The location defaults to the Google Meet or Teams of the person's calendar. Without one, ask the person where the meeting takes place.",
     scope: "marscal:manage",
     annotations: ADD,
     input: input({

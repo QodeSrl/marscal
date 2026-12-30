@@ -58,6 +58,7 @@ describe.skipIf(!dbUp)("cloud hosting controls", () => {
     ownerId = (await admin("GET", "/api/me")).body.id;
     memberId = (await member("GET", "/api/me")).body.id;
     const e = await member("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "cloud-demo",
       title: "Cloud demo",
       durationMinutes: 30,

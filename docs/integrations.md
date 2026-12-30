@@ -56,6 +56,13 @@ link generated from `MARSCAL_VIDEO_URL_TEMPLATE` (Jitsi, kMeet or any address co
 `{uuid}`), a fixed link, an address or a phone call. Before a meeting starts the organiser can
 change its link in **Bookings**. Guests receive an updated invitation.
 
+A new event starts with the meeting service of the destination calendar: Google Meet for Google,
+Teams for Microsoft 365. A team event does so when it works for every member of the team. In the
+other cases, such as CalDAV, no calendar or a personal Microsoft account, which has no Teams links,
+the person chooses. Marscal never chooses the generated link by itself. The API and connected apps
+follow the same rule: without a `location` and without a default, creating an event type fails with
+`location_required`.
+
 ## Webhooks
 
 Each delivery is a JSON `POST` with the headers `x-marscal-event` and

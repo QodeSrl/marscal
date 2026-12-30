@@ -10,6 +10,8 @@ export interface RemoteCalendar {
   kind?: CalendarKind;
   /** Hidden by the person at the provider: never imported, but known ones stay. */
   hidden?: boolean;
+  /** Whether Google Meet or Teams links can be created here; absent when the provider does not say. */
+  meetings?: boolean;
 }
 
 export interface CalendarEvent {

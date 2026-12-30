@@ -198,6 +198,18 @@ function EditorForm({ event, teamParam }: { event: EventType | null; teamParam: 
 
   const schedules = useLoad(() => (teamId ? Promise.resolve([]) : api.schedules()), [teamId]);
   const members = useLoad(() => (teamId ? api.members(teamId) : Promise.resolve([])), [teamId]);
+  const locations = useLoad(
+    () => (canManage ? api.eventLocationDefaults(teamId) : Promise.resolve(null)),
+    [teamId, canManage],
+  );
+  // A new event starts with the meeting service of the calendar, unless the person was faster.
+  const suggested = isCreate ? locations.data?.suggested : null;
+  useEffect(() => {
+    if (!suggested) return;
+    const fill = (f: EventForm) => (f.locationKind ? f : { ...f, locationKind: suggested });
+    setBaseline(fill);
+    setForm(fill);
+  }, [suggested]);
 
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(baseline), [form, baseline]);
   const unsaved = canManage && (dirty || (isCreate && form.title.trim() !== ""));
@@ -662,6 +674,7 @@ function EditorForm({ event, teamParam }: { event: EventType | null; teamParam: 
                   invalid={invalid}
                   prefix={prefix}
                   isCreate={isCreate}
+                  generatedHost={locations.data?.generatedHost ?? null}
                 />
               )}
               {tab === "limits" && (

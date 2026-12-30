@@ -31,6 +31,7 @@ describe.skipIf(!(await databaseAvailable()))("proposing new times", () => {
   const newEvent = async (body: Record<string, unknown> = {}) => {
     const slug = `call-${++events}`;
     const res = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug,
       title: `Call ${events}`,
       durationMinutes: 30,
@@ -376,6 +377,7 @@ describe.skipIf(!(await databaseAvailable()))("proposing new times", () => {
     for (const id of ids)
       await admin("PUT", `/api/teams/${team.id}/members/${id}`, { role: "member" });
     const e = await admin("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "duo-call",
       title: "Duo call",
       durationMinutes: 30,

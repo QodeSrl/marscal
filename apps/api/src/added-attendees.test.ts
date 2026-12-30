@@ -25,6 +25,7 @@ describe.skipIf(!dbUp)("adding and removing attendees", () => {
   });
   const newEvent = async (body: Record<string, unknown>) => {
     const res = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       durationMinutes: 30,
       minimumNoticeMinutes: 0,
       ...body,
@@ -413,6 +414,7 @@ describe.skipIf(!dbUp)("adding and removing attendees", () => {
     for (const id of [hostId, colleagueId])
       await admin("PUT", `/api/teams/${team.id}/members/${id}`, { role: "member" });
     const rr = await admin("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "duo-call",
       title: "Duo call",
       durationMinutes: 30,
@@ -428,6 +430,7 @@ describe.skipIf(!dbUp)("adding and removing attendees", () => {
     // Blocks one host at a time so round robin picks the other.
     const block = async (owner: ReturnType<typeof client>, slug: string, start: string) => {
       const e = await owner("POST", "/api/event-types", {
+        location: { kind: "video" },
         slug,
         title: slug,
         durationMinutes: 30,

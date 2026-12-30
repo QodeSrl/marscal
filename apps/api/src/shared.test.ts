@@ -290,6 +290,7 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     const connected = await Promise.all(
       people.map(async ({ request, me, cookie }) => {
         const event = await request("POST", "/api/event-types", {
+          location: { kind: "video" },
           slug: "intro",
           title: `With ${me.email}`,
           durationMinutes: 30,
@@ -458,6 +459,7 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Personal", () => 
     const created = await Promise.all(
       [a, b].map((u) =>
         u.request("POST", "/api/event-types", {
+          location: { kind: "video" },
           slug: "intro",
           title: u.me.username,
           durationMinutes: 30,

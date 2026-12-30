@@ -248,6 +248,7 @@ describe.skipIf(!(await databaseAvailable()))("slow calendars", () => {
         ).status,
       ).toBe(201);
       const created = await api("POST", "/api/event-types", {
+        location: { kind: "video" },
         title: "Intro",
         slug: "intro",
         durationMinutes: 30,
