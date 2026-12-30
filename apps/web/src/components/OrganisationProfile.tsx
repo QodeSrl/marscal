@@ -308,7 +308,7 @@ export function OrganisationProfileSections({
               autoCapitalize="none"
               autoComplete="off"
               spellCheck={false}
-              placeholder="infrar"
+              placeholder="acme"
               invalid={Boolean(org.slugError)}
               onChange={(e) => org.setSlug(e.target.value.toLowerCase().trim())}
               disabled={disabled}

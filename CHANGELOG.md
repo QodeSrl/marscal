@@ -6,6 +6,16 @@ contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- Marscal is presented as a product of Qode. Write to `hello@marscal.io` for help and security
+  reports, and to `privacy@marscal.io` for privacy requests.
+
+### Removed
+
+- The feedback button and its `INFRAR_FEEDBACK_*` and `LANDING_FEEDBACK` settings. A server that
+  still has them ignores them. `GET /api/auth/config` no longer has `feedback`.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added

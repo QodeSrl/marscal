@@ -14,7 +14,6 @@
       "!**/*.md",
       "!**/*.yaml",
       "!**/*.yml",
-      "!**/vendor/infrar-feedback",
       "!apps/web/src/components/apps/*.svg"
     ]
   },

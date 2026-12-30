@@ -17,13 +17,10 @@ const src = join(root, "src");
 const out = join(root, "dist");
 const brandPublic = join(root, "../web/public");
 const fonts = join(root, "../web/src/fonts");
-const feedbackWidget = join(src, "vendor/infrar-feedback");
 
 /** Public origin of the site and of the hosted app. */
 const SITE_URL = (process.env.LANDING_SITE_URL ?? "https://marscal.io").replace(/\/$/, "");
 const APP_URL = (process.env.LANDING_APP_URL ?? "https://app.marscal.io").replace(/\/$/, "");
-/** The Feedback button needs an app that can forward reports: set LANDING_FEEDBACK=true with its key. */
-const FEEDBACK = process.env.LANDING_FEEDBACK === "true";
 /** Public source repository. Empty until the GitHub mirror exists: the footer then has no source link. */
 const SOURCE_URL = (process.env.LANDING_SOURCE_URL ?? "").replace(/\/$/, "");
 
@@ -215,11 +212,7 @@ function render(template, dict, page, assetVersion, legal) {
 async function build() {
   await rm(out, { recursive: true, force: true });
   await mkdir(join(out, "assets"), { recursive: true });
-  const page = await readFile(join(src, "template.html"), "utf8");
-  const template = page.replace(
-    / *<!-- feedback:start -->\n([\s\S]*?) *<!-- feedback:end -->\n/,
-    (_, button) => (FEEDBACK ? button : ""),
-  );
+  const template = await readFile(join(src, "template.html"), "utf8");
   const legalTemplate = await readFile(join(src, "legal.html"), "utf8");
   const legal = JSON.parse(await readFile(join(src, "legal.json"), "utf8"));
   const legalDocuments = legal.documents;
@@ -228,8 +221,6 @@ async function build() {
     .update(await readFile(join(src, "styles.css")))
     .update(await readFile(join(src, "main.js")))
     .update(await readFile(join(fonts, "fonts.css")))
-    .update(await readFile(join(feedbackWidget, "infrar-feedback.iife.js")))
-    .update(await readFile(join(feedbackWidget, "infrar-feedback.css")))
     .update(await readFile(join(brandPublic, "favicon.svg")))
     .update(await readFile(join(brandPublic, "favicon.ico")))
     .update(await readFile(join(brandPublic, "brand/symbol.svg")))
@@ -246,9 +237,6 @@ async function build() {
   await cp(join(src, "styles.css"), join(out, "assets/styles.css"));
   await cp(join(src, "main.js"), join(out, "assets/main.js"));
   await cp(fonts, join(out, "assets/fonts"), { recursive: true });
-  // Infrar's Feedback widget, vendored as is: the script and its stylesheet (the CSP allows no
-  // inline style, so the widget loads this file instead of its built-in copy).
-  if (FEEDBACK) await cp(feedbackWidget, join(out, "assets/infrar-feedback"), { recursive: true });
   await cp(join(brandPublic, "favicon.svg"), join(out, "favicon.svg"));
   await cp(join(brandPublic, "favicon.ico"), join(out, "favicon.ico"));
   await cp(join(brandPublic, "brand"), join(out, "assets/brand"), { recursive: true });

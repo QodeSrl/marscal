@@ -8,7 +8,7 @@ import type {
 } from "@marscal/contracts";
 
 /**
- * Event colours. Event colours are categories, so they use the quiet Infrar
+ * Event colours. Event colours are categories, so they use the quiet
  * tints (steel, azure, cyan) or no colour at all: never the red or magenta
  * families, which belong to the red budget and to brand moments. The hex is
  * what the API stores; the UI renders it through tokens (eventColorVars).

@@ -64,7 +64,7 @@ const booking = (over: Partial<BookingDetails> = {}): BookingDetails => ({
 });
 
 const HEX = /(?<!&)#[0-9a-f]{3,8}\b/gi;
-// Every colour an email may use: Infrar palette values only (docs/brand.md).
+// Every colour an email may use: palette values only (docs/brand.md).
 const PALETTE = new Set(
   [
     "#FFFFFF",

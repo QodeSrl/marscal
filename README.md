@@ -84,7 +84,7 @@ the [changelog](CHANGELOG.md) lists.
 
 ## License
 
-[Apache License 2.0](LICENSE). The Marscal and Infrar names and logos are not covered by it:
+[Apache License 2.0](LICENSE). The Marscal name and logo are not covered by it:
 see [NOTICE](NOTICE).
 
-Marscal is made by [Infrar](https://infrar.io).
+Marscal is made by [Qode](https://qode.it).

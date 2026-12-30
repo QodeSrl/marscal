@@ -1,6 +1,3 @@
-import { type LogService, parseLogServices } from "./feedback/collect-logs.js";
-import { DEFAULT_FEEDBACK_API_URL } from "./feedback/relay.js";
-
 export interface StripeSettings {
   /** Stop selling without interrupting existing subscriptions and the portal. */
   checkoutEnabled?: boolean;
@@ -99,23 +96,6 @@ export interface Config {
   };
   /** Whoever runs the server gets the requests to delete an account here. */
   accountRequestsEmail?: string;
-  /**
-   * Infrar's Feedback module. Without a secret key the relay answers 503
-   * FEEDBACK_RELAY_NOT_CONFIGURED and forwards nothing; unset in tests.
-   */
-  feedback?: {
-    /** INFRAR_FEEDBACK_SECRET_KEY, a namespace secret given at run time. Never logged. */
-    secretKey: string | undefined;
-    /** Infrar's origin (INFRAR_FEEDBACK_API_URL). */
-    apiUrl: string;
-    /** This service's name in the marker's `settings.logs.services`. */
-    serviceName: string;
-    /** Other services whose logs a bug report carries (INFRAR_FEEDBACK_LOG_SERVICES). */
-    logServices: LogService[];
-    maxLinesPerService: number | undefined;
-    maxBytesPerReport: number | undefined;
-    retentionSeconds: number | undefined;
-  };
   /** Single sign on; unset when the instance only uses email sign in. */
   oidc:
     | {
@@ -409,15 +389,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
           from: smtpFrom(env.SMTP_FROM, required(env, "MARSCAL_PUBLIC_URL")),
         }
       : undefined,
-    feedback: {
-      secretKey: env.INFRAR_FEEDBACK_SECRET_KEY?.trim() || undefined,
-      apiUrl: (env.INFRAR_FEEDBACK_API_URL?.trim() || DEFAULT_FEEDBACK_API_URL).replace(/\/+$/, ""),
-      serviceName: env.INFRAR_FEEDBACK_SERVICE_NAME?.trim() || "api",
-      logServices: parseLogServices(env.INFRAR_FEEDBACK_LOG_SERVICES),
-      maxLinesPerService: positiveInt(env.INFRAR_FEEDBACK_LOG_MAX_LINES),
-      maxBytesPerReport: positiveInt(env.INFRAR_FEEDBACK_LOG_MAX_BYTES),
-      retentionSeconds: positiveInt(env.INFRAR_FEEDBACK_LOG_RETENTION_SECONDS),
-    },
     push: pushKeys(env),
     google: oauthApp(env, "GOOGLE"),
     microsoft: microsoft ? { ...microsoft, tenant: env.MICROSOFT_TENANT ?? "common" } : undefined,

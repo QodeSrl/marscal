@@ -96,7 +96,7 @@ export default {
   "login.panel.title": "Scheduling for your whole organisation.",
   "login.panel.lead": "Book, route and run meetings on infrastructure you control.",
   "login.panel.leadOrg": "Book, route and run meetings on infrastructure {org} controls.",
-  "login.panel.byline": "Marscal by Infrar · Open source, Apache-2.0",
+  "login.panel.byline": "Marscal by Qode · Open source, Apache-2.0",
   "login.panel.source": "Source code",
   "login.panel.address": "Address of this Marscal instance",
   "login.error.login_expired": "The sign in took too long. Try again.",
@@ -273,6 +273,6 @@ export default {
   "login.signup.dpa": "data processing agreement",
   "login.signup.privacy": "privacy notice",
   "login.signup.submit": "Accept and create account",
-  "login.helpCloud": "Need help? Write to hello@infrar.io.",
+  "login.helpCloud": "Need help? Write to hello@marscal.io.",
   "login.panel.leadCloud": "Book, route and run meetings. Open source and hosted in the EU.",
 } as const;

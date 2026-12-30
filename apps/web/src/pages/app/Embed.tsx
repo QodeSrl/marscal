@@ -35,7 +35,7 @@ declare global {
 }
 
 /**
- * Suggested button colours: Infrar palette tokens, resolved to hex at runtime
+ * Suggested button colours: palette tokens, resolved to hex at runtime
  * because the snippet runs on someone else's website.
  */
 const SWATCHES = [

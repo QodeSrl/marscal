@@ -2,7 +2,7 @@
 
 One organisation runs on one HTTPS origin. The application image serves the
 web app, API and worker. Postgres stores all persistent application data.
-There is no licence server, cloud account or Infrar credential to configure.
+There is no licence server or cloud account to configure.
 The Compose file in the repository root is for development. Do not use it, or its
 mock identity provider, for this installation.
 
