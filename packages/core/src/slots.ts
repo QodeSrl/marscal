@@ -18,6 +18,11 @@ export interface HostAvailability {
   schedule: Schedule;
   /** Times the host is already taken: bookings and external calendar events. */
   busy: Interval[];
+  /**
+   * The host's bookings with the pause that their own event keeps around them. A new meeting
+   * stays out of it, but its own pause may share that time: two pauses do not add up.
+   */
+  paused?: Interval[];
 }
 
 export interface SlotRules {
@@ -103,7 +108,7 @@ function isFree(p: PreparedHost, slot: Interval, rules: SlotRules): boolean {
     start: slot.start - rules.bufferBeforeMinutes * MINUTE,
     end: slot.end + rules.bufferAfterMinutes * MINUTE,
   };
-  return !overlapsAny(guarded, p.host.busy);
+  return !overlapsAny(guarded, p.host.busy) && !overlapsAny(slot, p.host.paused ?? []);
 }
 
 export function computeSlots({ hosts, rules, range, now, limits, seats }: SlotQuery): Slot[] {

@@ -52,6 +52,9 @@ import {
 } from "./proposals.js";
 import { validateResponses } from "./validation.js";
 
+/** The longest pause an event can keep around a meeting, as in the contracts and the database. */
+const MAX_BUFFER_MINUTES = 240;
+
 /** Extra busy time from outside marscal's own bookings (connected calendars). */
 export interface BusyProvider {
   busy(userIds: string[], range: Interval): Promise<Map<string, Interval[]>>;
@@ -315,23 +318,49 @@ export class BookingService {
     range: Interval,
     ignoreBookingId?: string,
     external?: Map<string, Interval[]>,
-  ): Promise<Map<string, Interval[]>> {
+  ): Promise<{ busy: Map<string, Interval[]>; paused: Map<string, Interval[]> }> {
     const out = new Map<string, Interval[]>(userIds.map((id) => [id, []]));
-    const { rows } = await q.query<{ user_id: string; s: Date; e: Date }>(
-      `SELECT user_id, lower(period) AS s, upper(period) AS e FROM booking_hosts
-        WHERE active AND user_id = ANY($1::uuid[]) AND period && tstzrange($2, $3)
-          AND ($4::uuid IS NULL OR booking_id <> $4)
+    const paused = new Map<string, Interval[]>(userIds.map((id) => [id, []]));
+    // A booking outside the range can still reach into it with its pause.
+    const { rows } = await q.query<{
+      user_id: string;
+      s: Date;
+      e: Date;
+      before: number;
+      after: number;
+    }>(
+      `SELECT h.user_id, lower(h.period) AS s, upper(h.period) AS e,
+              COALESCE(e.buffer_before_minutes, 0) AS before, COALESCE(e.buffer_after_minutes, 0) AS after
+         FROM booking_hosts h JOIN bookings b ON b.id = h.booking_id
+         LEFT JOIN event_types e ON e.id = b.event_type_id
+        WHERE h.active AND h.user_id = ANY($1::uuid[]) AND h.period && tstzrange($5, $6)
+          AND ($4::uuid IS NULL OR h.booking_id <> $4)
        UNION ALL
-       SELECT user_id, lower(period), upper(period) FROM out_of_office
+       SELECT user_id, lower(period), upper(period), 0, 0 FROM out_of_office
         WHERE user_id = ANY($1::uuid[]) AND period && tstzrange($2, $3)`,
-      [userIds, new Date(range.start), new Date(range.end), ignoreBookingId ?? null],
+      [
+        userIds,
+        new Date(range.start),
+        new Date(range.end),
+        ignoreBookingId ?? null,
+        new Date(range.start - MAX_BUFFER_MINUTES * MINUTE),
+        new Date(range.end + MAX_BUFFER_MINUTES * MINUTE),
+      ],
     );
-    for (const r of rows) out.get(r.user_id)?.push({ start: r.s.getTime(), end: r.e.getTime() });
+    for (const r of rows) {
+      const start = r.s.getTime();
+      const end = r.e.getTime();
+      out.get(r.user_id)?.push({ start, end });
+      if (r.before || r.after)
+        paused
+          .get(r.user_id)
+          ?.push({ start: start - r.before * MINUTE, end: end + r.after * MINUTE });
+    }
     for (const map of external ? [external] : await this.externalBusy(userIds, [range]))
       for (const [userId, list] of map)
         for (const i of list)
           if (i.end > range.start && i.start < range.end) out.get(userId)?.push(i);
-    return out;
+    return { busy: out, paused };
   }
 
   /** Busy times from connected calendars: remote calls, so never inside a transaction. */
@@ -389,7 +418,7 @@ export class BookingService {
   ): Promise<SlotQuery> {
     const pad =
       (rules.durationMinutes + rules.bufferBeforeMinutes + rules.bufferAfterMinutes) * MINUTE;
-    const busy = await this.busy(
+    const { busy, paused } = await this.busy(
       q,
       hosts.map((h) => h.userId),
       { start: range.start - pad, end: range.end + pad },
@@ -402,6 +431,7 @@ export class BookingService {
         role: h.role,
         schedule: h.schedule ?? EMPTY_SCHEDULE,
         busy: busy.get(h.userId) ?? [],
+        paused: paused.get(h.userId) ?? [],
       })),
       rules,
       range,

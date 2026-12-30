@@ -6,6 +6,20 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-30
+
+### Fixed
+
+- The pause around a meeting now holds for meetings that are already booked. Before, with a pause
+  only after the meeting, a guest could book a time that started right when a booked meeting ended.
+  The pause counts for every event type of the host. When two meetings both have a pause between
+  them, the longer one decides: they do not add up.
+
+### Upgrading from 0.6.0
+
+There is no database change. Guests can see fewer free times next to meetings whose event type has
+a pause. Pull the image from `ghcr.io/byqode/marscal-app:0.6.1`.
+
 ## [0.6.0] - 2026-12-30
 
 ### Changed
