@@ -66,6 +66,7 @@ describe.skipIf(!(await databaseAvailable()))("public booking privacy", () => {
     });
     expect(brand.status).toBe(200);
     const workshop = await admin("POST", "/api/event-types", {
+      location: { kind: "video" },
       title: "Workshop",
       slug: "workshop",
       durationMinutes: 30,
@@ -77,6 +78,7 @@ describe.skipIf(!(await databaseAvailable()))("public booking privacy", () => {
     const team = await admin("POST", "/api/teams", { name: "Sales", slug: "sales" });
     expect(team.status).toBe(201);
     const teamEvent = await admin("POST", "/api/event-types", {
+      location: { kind: "video" },
       title: "Demo",
       slug: "demo",
       durationMinutes: 30,

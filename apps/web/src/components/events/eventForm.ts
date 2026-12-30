@@ -92,7 +92,8 @@ export interface EventForm {
   color: string | null;
   durationMinutes: number;
   durationOptions: number[];
-  locationKind: LocationKind;
+  /** Null until the person chooses, when their calendar has no meeting service. */
+  locationKind: LocationKind | null;
   locationUrl: string;
   locationAddress: string;
   scheduleId: string;
@@ -134,7 +135,7 @@ export function emptyForm(opts: { timezone: string; hostId?: string; team: boole
     color: null,
     durationMinutes: 30,
     durationOptions: [],
-    locationKind: "video",
+    locationKind: null,
     locationUrl: "",
     locationAddress: "",
     scheduleId: "",
@@ -319,6 +320,7 @@ export function formProblems(f: EventForm, team: boolean): FormProblem[] {
     add("basics", "slug", "events.error.slug");
   if (!Number.isInteger(f.durationMinutes) || f.durationMinutes < 5 || f.durationMinutes > 720)
     add("basics", "duration", "events.error.duration");
+  if (!f.locationKind) add("basics", "location", "events.error.location");
   if (f.locationKind === "link" && !isUrl(f.locationUrl))
     add("basics", "locationUrl", "events.error.url");
   if (f.locationKind === "in_person" && !f.locationAddress.trim())
@@ -376,14 +378,14 @@ export function buildInput(
   f: EventForm,
   ctx: { teamId: string | null; isCreate: boolean; position?: number },
 ): EventTypeInput {
-  const location: Location =
+  const location: Location | null =
     f.locationKind === "link"
       ? { kind: "link", url: f.locationUrl.trim() }
       : f.locationKind === "in_person"
         ? { kind: "in_person", address: f.locationAddress.trim() }
         : f.locationKind === "phone"
           ? { kind: "phone" }
-          : { kind: f.locationKind };
+          : f.locationKind && { kind: f.locationKind };
   const seats = f.seatsEnabled ? toInt(f.seats) : null;
   const input: EventTypeInput = {
     slug: f.slug,
@@ -412,13 +414,13 @@ export function buildInput(
     hidden: f.hidden,
     lockedTimezone: f.lockTimezone ? f.lockedTimezone : null,
     successRedirectUrl: f.redirectEnabled ? f.redirectUrl.trim() : null,
-    location,
     questions: f.questions.map((q) => {
       const out = copyQuestion(q);
       if (out.options) out.options = out.options.map((o) => o.trim()).filter(Boolean);
       return out;
     }),
   };
+  if (location) input.location = location;
   if (ctx.position !== undefined) input.position = ctx.position;
   if (ctx.teamId) {
     input.schedulingType = f.schedulingType;
@@ -440,7 +442,8 @@ export function buildInput(
 
 /** Which editor tab an API error most likely belongs to. */
 export function tabForApiError(code: string, message: string): EditorTab | null {
-  if (code === "slug_taken") return "basics";
+  if (code === "slug_taken" || code === "location_required" || code.startsWith("meeting_"))
+    return "basics";
   if (code.startsWith("question") || code === "duplicate_question" || code === "reserved_question")
     return "form";
   if (code.startsWith("seats_") || code === "invalid_timezone") return "advanced";

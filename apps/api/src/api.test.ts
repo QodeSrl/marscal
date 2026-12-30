@@ -141,6 +141,7 @@ describe.skipIf(!dbUp)("marscal API", () => {
 
     it("creates an event type with a public booking path", async () => {
       const res = await call(ada, "POST", "/api/event-types", {
+        location: { kind: "video" },
         slug: "intro",
         title: "Intro call",
         durationMinutes: 60,
@@ -286,6 +287,7 @@ describe.skipIf(!dbUp)("marscal API", () => {
       expect(
         (
           await call(ada, "POST", "/api/event-types", {
+            location: { kind: "video" },
             ...input,
             hosts: [{ userId: adaId, role: "pooled" }],
           })
@@ -296,6 +298,7 @@ describe.skipIf(!dbUp)("marscal API", () => {
 
     it("round robin spreads simultaneous bookings across free hosts", async () => {
       const res = await call(admin, "POST", "/api/event-types", {
+        location: { kind: "video" },
         slug: "demo",
         title: "Demo",
         durationMinutes: 30,
@@ -329,6 +332,7 @@ describe.skipIf(!dbUp)("marscal API", () => {
 
     it("collective events need every host free", async () => {
       const res = await call(admin, "POST", "/api/event-types", {
+        location: { kind: "video" },
         slug: "panel",
         title: "Panel",
         durationMinutes: 60,

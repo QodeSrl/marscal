@@ -148,6 +148,7 @@ describe.skipIf(!(await databaseAvailable()))("photos and the company logo", () 
     const { image, id } = (await member("GET", "/api/me")).body;
     const { logo } = (await admin("GET", "/api/organisation")).body;
     const event = await member("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "intro",
       title: "Intro",
       durationMinutes: 30,

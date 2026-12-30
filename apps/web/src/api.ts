@@ -40,6 +40,7 @@ import type {
   EmailLoginStart,
   EmailLoginVerify,
   EmailRecoveryOverview,
+  EventLocationDefaults,
   EventType,
   EventTypeInput,
   FactorAdded,
@@ -285,6 +286,10 @@ export const api = {
   // Event types
   eventTypes: () => get<EventType[]>("/api/event-types"),
   eventType: (id: string) => get<EventType>(`/api/event-types/${id}`),
+  eventLocationDefaults: (teamId: string | null) =>
+    get<EventLocationDefaults>(
+      `/api/event-types/location-defaults${teamId ? `?teamId=${teamId}` : ""}`,
+    ),
   createEventType: (b: EventTypeInput) => post<EventType>("/api/event-types", b),
   updateEventType: (id: string, b: EventTypeInput) => put<EventType>(`/api/event-types/${id}`, b),
   duplicateEventType: (id: string) => post<EventType>(`/api/event-types/${id}/duplicate`),

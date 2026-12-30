@@ -150,6 +150,7 @@ describe.skipIf(!dbUp)("destination calendar", () => {
     const a = await connect("a");
     const e = (
       await host("POST", "/api/event-types", {
+        location: { kind: "video" },
         slug: "dest",
         title: "Dest",
         durationMinutes: 30,
@@ -194,6 +195,7 @@ describe.skipIf(!dbUp)("destination calendar", () => {
       const connection = res.body.connections[0].id as string;
       const e = (
         await me("POST", "/api/event-types", {
+          location: { kind: "video" },
           slug: `complete-${n}`,
           title: "Complete",
           durationMinutes: 30,

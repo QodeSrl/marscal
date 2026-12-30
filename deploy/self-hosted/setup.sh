@@ -8,7 +8,7 @@ if [ -f ../../Dockerfile ] && [ -f ../../apps/api/package.json ]; then
 fi
 if [ ! -f .env ]; then
   cat > .env <<'SETTINGS'
-# A release, for example ghcr.io/byqode/marscal-app:0.5.0, or the tag of your own build.
+# A release, for example ghcr.io/byqode/marscal-app:0.6.0, or the tag of your own build.
 MARSCAL_IMAGE=
 MARSCAL_PUBLIC_URL=
 MARSCAL_PORT=3000

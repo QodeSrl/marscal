@@ -83,6 +83,7 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
     publicClient = client(h);
     eventId = (
       await admin("POST", "/api/event-types", {
+        location: { kind: "video" },
         slug: "intro",
         title: "Intro",
         durationMinutes: 30,
@@ -169,6 +170,7 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
     const team = (await admin("POST", "/api/teams", { name: "Sales", slug: "sales" })).body;
     const ownerId = (await admin("GET", "/api/me")).body.id;
     const teamEvent = await admin("POST", "/api/event-types", {
+      location: { kind: "video" },
       title: "Demo",
       slug: "demo",
       durationMinutes: 30,

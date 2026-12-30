@@ -124,6 +124,7 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Team", () => {
   it("honours a previous Team trial without changing links or the other organisation", async () => {
     ok(
       await acme.request("POST", "/api/event-types", {
+        location: { kind: "video" },
         slug: "intro",
         title: "Intro",
         durationMinutes: 30,
@@ -383,6 +384,7 @@ describe.skipIf(!(await databaseAvailable()))("shared service, Team", () => {
   it("books a round robin team event and keeps jobs in the right organisation", async () => {
     const team = (await globex.request("GET", "/api/teams")).body[0];
     const event = await globex.request("POST", "/api/event-types", {
+      location: { kind: "video" },
       teamId: team.id,
       slug: "demo",
       title: "Globex demo",

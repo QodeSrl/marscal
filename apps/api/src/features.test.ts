@@ -78,6 +78,7 @@ describe.skipIf(!dbUp)("marscal features", () => {
   });
   const newEvent = async (body: Record<string, unknown>) => {
     const res = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       durationMinutes: 60,
       minimumNoticeMinutes: 0,
       ...body,

@@ -321,6 +321,7 @@ describe.skipIf(!dbUp)("email sign in and two-factor", () => {
       const call = client(h, await session("host@example.com"));
       expect((await call("GET", "/api/me")).body.security.suggest).toBe(false);
       const et = await call("POST", "/api/event-types", {
+        location: { kind: "video" },
         slug: "chat",
         title: "Chat",
         durationMinutes: 30,

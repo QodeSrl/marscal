@@ -127,8 +127,15 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
     expect((await ben("GET", "/api/connected-apps")).body.apps[0].scopes).toEqual(["marscal:read"]);
   });
 
+  it("asks where the meeting takes place when the calendar has no meeting service", async () => {
+    expect(
+      await refused("create_event_type", { title: "Somewhere", durationMinutes: 30 }),
+    ).toContain("location_required");
+  });
+
   it("creates, reads, changes and deletes an event type", async () => {
     const made = await ok("create_event_type", {
+      location: { kind: "video" },
       title: "Première interview",
       durationMinutes: 60,
       hidden: true,
@@ -143,11 +150,19 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
       owner: "personal",
     });
     expect(
-      await refused("create_event_type", { title: "Première interview", durationMinutes: 30 }),
+      await refused("create_event_type", {
+        location: { kind: "video" },
+        title: "Première interview",
+        durationMinutes: 30,
+      }),
     ).toContain("slug_taken");
-    expect(await refused("create_event_type", { title: "面談", durationMinutes: 30 })).toContain(
-      "slug_required",
-    );
+    expect(
+      await refused("create_event_type", {
+        location: { kind: "video" },
+        title: "面談",
+        durationMinutes: 30,
+      }),
+    ).toContain("slug_required");
 
     // Only what is named changes, also when an app sends two changes at once.
     await Promise.all([
@@ -192,6 +207,7 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
       expect(added.status, JSON.stringify(added.body)).toBeLessThan(300);
     }
     const event = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "demo",
       title: "Demo",
       durationMinutes: 30,
@@ -248,6 +264,7 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
       ],
     });
     const event = await ok("create_event_type", {
+      location: { kind: "video" },
       title: "Morning call",
       durationMinutes: 30,
       minimumNoticeMinutes: 0,
@@ -306,6 +323,7 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
 
   it("adds and removes time away", async () => {
     const event = await ok("create_event_type", {
+      location: { kind: "video" },
       title: "Any day",
       durationMinutes: 30,
       minimumNoticeMinutes: 0,
@@ -327,6 +345,7 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
 
   it("sends the reminder that an app set up", async () => {
     const event = await ok("create_event_type", {
+      location: { kind: "video" },
       title: "First interview",
       durationMinutes: 60,
       minimumNoticeMinutes: 0,
@@ -402,7 +421,11 @@ describe.skipIf(!(await databaseAvailable()))("setup through connected apps", ()
   });
 
   it("keeps the address of a workflow that a person set up", async () => {
-    const event = await ok("create_event_type", { title: "Inbox", durationMinutes: 30 });
+    const event = await ok("create_event_type", {
+      location: { kind: "video" },
+      title: "Inbox",
+      durationMinutes: 30,
+    });
     const own = await host("POST", "/api/workflows", {
       name: "To the inbox",
       trigger: "booked",

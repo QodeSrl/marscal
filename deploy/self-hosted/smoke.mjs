@@ -61,7 +61,7 @@ async function book(app) {
   const [account] = (await connection.json()).connections;
   assert.equal(account?.calendars.length, 1);
   stage = "event creation";
-  const event = { slug: "intro", title: "Intro", durationMinutes: 30 };
+  const event = { slug: "intro", title: "Intro", durationMinutes: 30, location: { kind: "video" } };
   const created = await (await app.request("/api/event-types", event, cookie, 201)).json();
   const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString();
   const range = new URLSearchParams({ eventTypeId: created.id, start: day(2), end: day(10) });

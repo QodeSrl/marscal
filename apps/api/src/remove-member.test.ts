@@ -64,6 +64,7 @@ describe.skipIf(!dbUp)("administrator membership removal", () => {
       .body.id;
     eventId = (
       await target("POST", "/api/event-types", {
+        location: { kind: "video" },
         slug: "intro",
         title: "Intro",
         durationMinutes: 30,

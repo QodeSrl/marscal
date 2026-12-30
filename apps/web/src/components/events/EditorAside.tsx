@@ -52,7 +52,7 @@ function locationText(t: TFunction, form: EventForm): string {
       /* fall through to the kind */
     }
   }
-  return t(`events.location.${form.locationKind}`);
+  return t(form.locationKind ? `events.location.${form.locationKind}` : "events.location.missing");
 }
 
 /**
@@ -102,7 +102,7 @@ export function BookingPreview({
           )}
         </span>
         <span>
-          <Icon name={LOCATION_ICON[form.locationKind]} size={14} />
+          <Icon name={form.locationKind ? LOCATION_ICON[form.locationKind] : "pin"} size={14} />
           <span className="truncate">{locationText(t, form)}</span>
         </span>
         {form.seatsEnabled && Number(form.seats) >= 2 && (

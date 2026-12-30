@@ -30,6 +30,7 @@ describe.skipIf(!dbUp)("recurring group reservations and session approval", () =
     host = client(h, await h.login({ subject: "host", email: "host@example.com" }));
     guest = client(h);
     const e = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "class",
       title: "Class",
       durationMinutes: 60,
@@ -117,6 +118,7 @@ describe.skipIf(!dbUp)("recurring group reservations and session approval", () =
   });
   it("reschedules a whole series atomically and preserves it after an individual move", async () => {
     const e = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "move-series",
       title: "Move series",
       durationMinutes: 30,
@@ -132,6 +134,7 @@ describe.skipIf(!dbUp)("recurring group reservations and session approval", () =
     });
     expect(original.status).toBe(201);
     const blocker = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "blocker",
       title: "Blocker",
       durationMinutes: 30,
@@ -204,6 +207,7 @@ describe.skipIf(!dbUp)("recurring group reservations and session approval", () =
     ).toBe(200);
     const year = new Date().getUTCFullYear() + 1;
     const e = await host("POST", "/api/event-types", {
+      location: { kind: "video" },
       slug: "monthly-move",
       title: "Monthly",
       durationMinutes: 30,

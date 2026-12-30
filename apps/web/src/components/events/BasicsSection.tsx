@@ -52,10 +52,11 @@ export function SettingsGroup({
 export const LOCATION_OPTIONS: { kind: LocationKind; icon: IconName }[] = [
   { kind: "microsoft_teams", icon: "video" },
   { kind: "google_meet", icon: "video" },
-  { kind: "video", icon: "video" },
   { kind: "link", icon: "link" },
   { kind: "in_person", icon: "pin" },
   { kind: "phone", icon: "phone" },
+  // Links on a service that the person may not know: offered last and never chosen for them.
+  { kind: "video", icon: "video" },
 ];
 
 export function BasicsSection({
@@ -64,7 +65,8 @@ export function BasicsSection({
   invalid,
   prefix,
   isCreate,
-}: SectionProps & { prefix: string; isCreate: boolean }) {
+  generatedHost,
+}: SectionProps & { prefix: string; isCreate: boolean; generatedHost: string | null }) {
   const t = useT();
   const [descFocus, setDescFocus] = useState(false);
   const canReset =
@@ -154,7 +156,7 @@ export function BasicsSection({
       </SettingsGroup>
 
       <SettingsGroup title={t("events.location.title")} description={t("events.location.hint")}>
-        <LocationPicker form={form} set={set} invalid={invalid} />
+        <LocationPicker form={form} set={set} invalid={invalid} generatedHost={generatedHost} />
       </SettingsGroup>
     </div>
   );
@@ -321,13 +323,26 @@ function DurationPicker({ form, set, invalid }: SectionProps) {
   );
 }
 
-function LocationPicker({ form, set, invalid }: SectionProps) {
+function LocationPicker({
+  form,
+  set,
+  invalid,
+  generatedHost,
+}: SectionProps & { generatedHost: string | null }) {
   const t = useT();
+  const text = (kind: LocationKind) =>
+    kind === "video" && generatedHost
+      ? {
+          label: t("events.location.generated"),
+          hint: t("events.location.generatedHint", { host: generatedHost }),
+        }
+      : { label: t(`events.location.${kind}`), hint: t(`events.location.${kind}Hint`) };
   return (
     <div className="stack">
       <div className="ev-options" role="radiogroup" aria-label={t("events.location.title")}>
         {LOCATION_OPTIONS.map((l) => {
           const on = form.locationKind === l.kind;
+          const { label, hint } = text(l.kind);
           return (
             // biome-ignore lint/a11y/useSemanticElements: option cards drawn as buttons
             <button
@@ -344,12 +359,18 @@ function LocationPicker({ form, set, invalid }: SectionProps) {
                 </span>
                 <span className="ev-radio" aria-hidden="true" />
               </span>
-              <span className="label">{t(`events.location.${l.kind}`)}</span>
-              <span className="desc">{t(`events.location.${l.kind}Hint`)}</span>
+              <span className="label">{label}</span>
+              <span className="desc">{hint}</span>
             </button>
           );
         })}
       </div>
+      {invalid.has("location") && (
+        <span className="field-error" role="alert">
+          <Icon name="alertCircle" size={14} />
+          <span>{t("events.error.location")}</span>
+        </span>
+      )}
       {form.locationKind === "link" && (
         <Field
           label={t("events.location.url")}

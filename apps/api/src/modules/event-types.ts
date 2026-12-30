@@ -1,4 +1,12 @@
-import { EventType, EventTypeInput, type HostInput, Uuid } from "@marscal/contracts";
+import {
+  EventLocationDefaults,
+  EventType,
+  EventTypeInput,
+  type HostInput,
+  type Location,
+  meetingLinkUrl,
+  Uuid,
+} from "@marscal/contracts";
 import { Type as T } from "@sinclair/typebox";
 import { DateTime } from "luxon";
 import type { AppDeps, TypedApp } from "../app.js";
@@ -132,7 +140,7 @@ function validate(input: EventTypeInput): void {
 }
 
 /** Column values in the order of the INSERT/UPDATE statements below. */
-function columnsFrom(input: EventTypeInput, position: number) {
+function columnsFrom(input: EventTypeInput, location: Location, position: number) {
   return [
     input.slug,
     input.title,
@@ -160,7 +168,7 @@ function columnsFrom(input: EventTypeInput, position: number) {
     input.hidden ?? false,
     input.lockedTimezone ?? null,
     input.successRedirectUrl ?? null,
-    JSON.stringify(input.location ?? { kind: "video" }),
+    JSON.stringify(location),
     JSON.stringify(input.questions ?? []),
   ];
 }
@@ -179,13 +187,37 @@ function translate(err: unknown): never {
 
 type Deps = Pick<AppDeps, "db" | "config">;
 
+/**
+ * Google Meet or Teams, when it works for all of these hosts: a destination calendar of the
+ * same provider, connected and allowed to create meetings. Otherwise the person has to choose.
+ */
+async function suggestedMeeting(
+  db: Queryable,
+  config: AppDeps["config"],
+  hostIds: string[],
+): Promise<"google_meet" | "microsoft_teams" | null> {
+  const hosts = new Set(hostIds);
+  const { rows } = await db.query<{ provider: string }>(
+    `SELECT cc.provider FROM users u JOIN calendars c ON c.id = u.destination_calendar_id
+     JOIN calendar_connections cc ON cc.id = c.connection_id
+     WHERE u.id = ANY($1::uuid[]) AND NOT c.read_only AND c.meetings AND c.missing_since IS NULL
+       AND cc.status = 'ok'`,
+    [[...hosts]],
+  );
+  const provider = rows[0]?.provider;
+  if (rows.length !== hosts.size || rows.some((r) => r.provider !== provider)) return null;
+  if (provider === "google" && config.google) return "google_meet";
+  if (provider === "microsoft" && config.microsoft) return "microsoft_teams";
+  return null;
+}
+
 async function assertMeetingProvider(
   db: Queryable,
   config: AppDeps["config"],
-  input: EventTypeInput,
+  location: Location,
   hostIds: string[],
 ) {
-  const kind = input.location?.kind;
+  const kind = location.kind;
   if (kind !== "google_meet" && kind !== "microsoft_teams") return;
   const provider = kind === "google_meet" ? "google" : "microsoft";
   if (!config[provider])
@@ -243,12 +275,15 @@ export async function createEventType(
   if (input.scheduleId && teamId)
     throw badRequest("schedule_on_team_event", "Team hosts use their default schedule");
   if (input.scheduleId) await assertOwnSchedule(db, input.scheduleId, user.id);
-  await assertMeetingProvider(
-    db,
-    config,
-    input,
-    teamId ? (input.hosts ?? []).map((h) => h.userId) : [user.id],
-  );
+  const hostIds = teamId ? (input.hosts ?? []).map((h) => h.userId) : [user.id];
+  const suggested = input.location ? null : await suggestedMeeting(db, config, hostIds);
+  const location = input.location ?? (suggested && { kind: suggested });
+  if (!location)
+    throw badRequest(
+      "location_required",
+      "Choose where the meeting takes place. There is a default only when every host has a calendar that creates Google Meet or Teams links",
+    );
+  await assertMeetingProvider(db, config, location, hostIds);
 
   const placeholders = Array.from({ length: COLUMN_COUNT + 4 }, (_, i) => `$${i + 1}`).join(", ");
   const id = await withTx(db, async (tx) => {
@@ -261,7 +296,7 @@ export async function createEventType(
       .query<{ id: string }>(
         `INSERT INTO event_types (${COLUMNS}, user_id, team_id, scheduling_type, schedule_id) VALUES (${placeholders}) RETURNING id`,
         [
-          ...columnsFrom(input, input.position ?? next.rows[0]?.pos ?? 0),
+          ...columnsFrom(input, location, input.position ?? next.rows[0]?.pos ?? 0),
           teamId ? null : user.id,
           teamId,
           teamId ? input.schedulingType : "personal",
@@ -306,10 +341,11 @@ export async function updateEventType(
     if (input.scheduleId && current.teamId)
       throw badRequest("schedule_on_team_event", "Team hosts use their default schedule");
     if (input.scheduleId) await assertOwnSchedule(tx, input.scheduleId, user.id);
+    const location = input.location ?? current.location;
     await assertMeetingProvider(
       tx,
       config,
-      input,
+      location,
       current.teamId
         ? (input.hosts?.map((h) => h.userId) ?? current.hosts.map((h) => h.user.id))
         : [user.id],
@@ -323,7 +359,7 @@ export async function updateEventType(
         `UPDATE event_types SET ${sets}, scheduling_type = $${COLUMN_COUNT + 1}, schedule_id = $${COLUMN_COUNT + 2}, updated_at = now()
         WHERE id = $${COLUMN_COUNT + 3}`,
         [
-          ...columnsFrom(input, input.position ?? current.position),
+          ...columnsFrom(input, location, input.position ?? current.position),
           type,
           input.scheduleId ?? null,
           current.id,
@@ -377,6 +413,35 @@ export async function eventTypeRoutes(app: TypedApp, deps: AppDeps): Promise<voi
     { schema: { body: EventTypeInput, response: { 201: EventType } } },
     async (req, reply) => {
       return reply.code(201).send(await createEventType(deps, actorOf(req), req.body));
+    },
+  );
+
+  // For a team, any member can become a host: the suggestion has to work for all of them.
+  app.get(
+    "/api/event-types/location-defaults",
+    {
+      schema: {
+        querystring: T.Object({ teamId: T.Optional(Uuid) }),
+        response: { 200: EventLocationDefaults },
+      },
+    },
+    async (req) => {
+      const user = requireUser(req);
+      const { teamId } = req.query;
+      let hostIds = [user.id];
+      if (teamId) {
+        await requireTeamManager(db, teamId, user);
+        const { rows } = await db.query<{ user_id: string }>(
+          `SELECT m.user_id FROM team_members m JOIN users u ON u.id = m.user_id
+            WHERE m.team_id = $1 AND u.disabled_at IS NULL AND u.removed_at IS NULL`,
+          [teamId],
+        );
+        hostIds = rows.map((r) => r.user_id);
+      }
+      return {
+        suggested: await suggestedMeeting(db, deps.config, hostIds),
+        generatedHost: meetingLinkUrl(deps.config.videoUrlTemplate)?.hostname ?? null,
+      };
     },
   );
 
