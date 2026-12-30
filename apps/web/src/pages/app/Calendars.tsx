@@ -29,7 +29,7 @@ import { useMe, useSession } from "../../session";
 
 type OAuthProvider = "google" | "microsoft";
 const PROVIDERS: CalendarProvider[] = ["microsoft", "google", "caldav"];
-const SETUP_GUIDE = "https://github.com/infrarhq/marscal/blob/main/docs/integrations.md#calendars";
+const SETUP_GUIDE = "https://github.com/byqode/marscal/blob/main/docs/integrations.md#calendars";
 
 /** Short tile names; the full product name is in the accessible label. */
 const TILE_NAME: Record<CalendarProvider, string> = {

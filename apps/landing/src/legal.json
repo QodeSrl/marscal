@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-30T12:00",
+  "version": "2026-12-30T13:00",
   "updated": "Last updated 30 December 2026",
   "documents": [
     {
@@ -11,9 +11,9 @@
           "id": "provider",
           "title": "Who provides Marscal",
           "paragraphs": [
-            "Marscal is an Infrar product. The website and managed cloud service are operated and supplied by **QODE S.R.L.**, an Italian limited liability company. Infrar is a brand, not a separate contracting company.",
+            "Marscal is a product of **QODE S.R.L.**, an Italian limited liability company, which operates and supplies the website and the managed cloud service.",
             "Registered office: Piazza Statuto 14, 10122 Torino (TO), Italy. VAT number, tax code and registration number in the Turin Company Register: **13151190017**. Paid-in share capital: **€3,000.00**.",
-            "Service and commercial enquiries: [hello@infrar.io](mailto:hello@infrar.io). Privacy requests: [privacy@infrar.io](mailto:privacy@infrar.io). These contacts also receive requests for account closure, data return and complaints."
+            "Service and commercial enquiries: [hello@marscal.io](mailto:hello@marscal.io). Privacy requests: [privacy@marscal.io](mailto:privacy@marscal.io). These contacts also receive requests for account closure, data return and complaints."
           ]
         },
         {
@@ -92,7 +92,7 @@
           "title": "Payment, renewal and cancellation",
           "paragraphs": [
             "Qode uses Stripe Checkout to collect card and billing details. A subscription without a trial is charged when you complete checkout. A subscription with a trial is first charged as described above. Stripe charges the selected monthly or annual amount in advance, plus applicable taxes. You can update your payment method and view invoices in the Stripe customer portal.",
-            "A paid subscription renews automatically every month or year as shown in the order. To stop renewal, open the Stripe customer portal from Billing and cancel before the next renewal. Access continues until the end of the paid period. If you need help cancelling or wish to close your account, contact [hello@infrar.io](mailto:hello@infrar.io). Cancelling a subscription does not close the account or erase its data.",
+            "A paid subscription renews automatically every month or year as shown in the order. To stop renewal, open the Stripe customer portal from Billing and cancel before the next renewal. Access continues until the end of the paid period. If you need help cancelling or wish to close your account, contact [hello@marscal.io](mailto:hello@marscal.io). Cancelling a subscription does not close the account or erase its data.",
             "For business orders, unused time is not automatically refunded after voluntary cancellation unless the order or applicable law provides otherwise. If we terminate a prepaid service for reasons other than your breach, we will refund the unused portion. A material failure to supply the agreed service remains subject to the remedies required by applicable law.",
             "If a renewal payment fails after a paid subscription period, you have seven days from the renewal date to pay. Team access continues during that period. If the renewal remains unpaid at the end of those seven days, Team access ends. This grace period applies only to renewals of previously paid subscriptions. It does not apply to a first payment, including the first charge after a trial. A failed first payment does not start paid Team access. A downgrade may affect new bookings and integrations."
           ]
@@ -117,7 +117,7 @@
             "You retain rights in your customer content. You authorise Qode to process it only as needed to provide the service, follow documented instructions and meet legal obligations. We do not acquire ownership of your booking data.",
             "The [privacy notice](/privacy/) explains processing for which Qode is a controller. The [data processing agreement](/dpa/) governs personal data processed on behalf of an organisation when incorporated into its service agreement. The [subprocessor list](/subprocessors/) identifies the managed service's infrastructure provider. Your own calendar, identity, meeting and connected app suppliers may have separate terms.",
             "When a member connects an app, you instruct us to make the information that member can see available to the app's provider. Before you use an app for your organisation, check that your agreement with its provider covers this information, including any transfer outside the European Economic Area, and that your notice to guests mentions such recipients. If it does not, turn connected apps off.",
-            "Organisation administrators can manage access and request data return or deletion. Removing a member revokes access and retains booking history; it is not automatic erasure. Contact [privacy@infrar.io](mailto:privacy@infrar.io) for a verified data request. Restrictions required for legal retention or the rights of others will be explained."
+            "Organisation administrators can manage access and request data return or deletion. Removing a member revokes access and retains booking history; it is not automatic erasure. Contact [privacy@marscal.io](mailto:privacy@marscal.io) for a verified data request. Restrictions required for legal retention or the rights of others will be explained."
           ]
         },
         {
@@ -151,7 +151,7 @@
           "paragraphs": [
             "Each party is responsible for its obligations and breaches under applicable law. Nothing in these terms excludes liability for fraud, deliberate misconduct, gross negligence or another liability that cannot lawfully be excluded. Any additional negotiated service commitments must be set out in the accepted order.",
             "Italian law governs the service agreement, subject to mandatory applicable protections. Disputes are heard by the courts competent under applicable law. No provision here changes statutory privacy rights or a data subject's right to complain to a supervisory authority.",
-            "Contact [hello@infrar.io](mailto:hello@infrar.io) with a complaint or contractual question. This version applies when expressly accepted with an order. We will notify customers of material proposed changes and obtain further agreement where required. Publication alone does not authorise new charges or establish consent to data processing."
+            "Contact [hello@marscal.io](mailto:hello@marscal.io) with a complaint or contractual question. This version applies when expressly accepted with an order. We will notify customers of material proposed changes and obtain further agreement where required. Publication alone does not authorise new charges or establish consent to data processing."
           ]
         }
       ]
@@ -165,7 +165,7 @@
           "id": "responsibility",
           "title": "Who is responsible",
           "paragraphs": [
-            "QODE S.R.L., identified in our [legal information](/legal/), operates marscal.io and the managed Marscal cloud service. Contact [privacy@infrar.io](mailto:privacy@infrar.io) for privacy questions and rights requests.",
+            "QODE S.R.L., identified in our [legal information](/legal/), operates marscal.io and the managed Marscal cloud service. Contact [privacy@marscal.io](mailto:privacy@marscal.io) for privacy questions and rights requests.",
             "Qode is a controller for its website, waitlist, commercial relationships, service administration and security activities. For booking and organisation data handled on a customer's instructions, that organisation is normally the controller and Qode acts as its processor under the [data processing agreement](/dpa/). An independently self-hosted installation has its own operator and privacy notice.",
             "If you are booking with an organisation, contact it about its booking purpose, questions, recipients and retention. Its organiser may also give you a separate notice. We will assist with a request relating to hosted data and direct it to the appropriate controller when needed."
           ]
@@ -259,7 +259,7 @@
           "title": "How long data is kept",
           "paragraphs": [
             "Waitlist details are kept until we have sent the requested launch information and completed the launch contact process, or until you withdraw consent or request deletion. The waitlist never subscribed anyone to unrelated marketing.",
-            "Account, organisation and booking records remain for the service relationship and the customer's documented retention instructions. Disabling or removing a member preserves historical bookings and a minimal identity record to prevent unintended readmission. It is not an erasure request. You can ask to [delete your account](/account-deletion/) in your settings or in the app, and we complete the request within 30 days. Data return and other requests go to [privacy@infrar.io](mailto:privacy@infrar.io); identity and authority are checked before action.",
+            "Account, organisation and booking records remain for the service relationship and the customer's documented retention instructions. Disabling or removing a member preserves historical bookings and a minimal identity record to prevent unintended readmission. It is not an erasure request. You can ask to [delete your account](/account-deletion/) in your settings or in the app, and we complete the request within 30 days. Data return and other requests go to [privacy@marscal.io](mailto:privacy@marscal.io); identity and authority are checked before action.",
             "Replacing or removing a photo or logo deletes the earlier picture from the service. Removing a member also deletes that member's photo. Copies in backups expire with the backups. Browsers and email programs can keep a copy that they already loaded.",
             "By default the session cookie expires 24 hours after sign in, or after the configured session lifetime. Signing out clears it. Access ends after 4 hours of inactivity by default. The app on a phone stays signed in until you sign out, remove the phone under Connected apps or do not use it for 30 days. Sign-in and calendar connection state expires after 10 minutes. Completed background jobs are removed after 14 days, failed jobs after 60 days, and webhook delivery records after 30 days by routine housekeeping. Booking and audit records are separate from these job records. Access for a connected app lasts one hour and is renewed while the app is in use. A connection that is not used for 30 days ends and routine housekeeping removes its record. Audit records keep the name of the app and the changes it made.",
             "Routine database backups are rotated after 14 days locally and expire after 90 days in off-site storage. Release recovery copies are kept for rollback and reviewed when no longer needed for recovery. Deletion requests include recovery copies; copies awaiting expiry are restricted from ordinary use, and any restoration must reapply the deletion instruction.",
@@ -280,7 +280,7 @@
           "title": "Your rights",
           "paragraphs": [
             "Subject to the GDPR's conditions, you can request access, correction, erasure, restriction and portability, and object to processing based on legitimate interests. You can withdraw consent at any time without affecting processing that was lawful before withdrawal. You can object to direct marketing at any time.",
-            "Write to [privacy@infrar.io](mailto:privacy@infrar.io). We may need proportionate identity checks and will normally respond within one month, explaining any lawful extension. If Qode is a processor, we will assist the customer controller with the request rather than independently change its records without authority.",
+            "Write to [privacy@marscal.io](mailto:privacy@marscal.io). We may need proportionate identity checks and will normally respond within one month, explaining any lawful extension. If Qode is a processor, we will assist the customer controller with the request rather than independently change its records without authority.",
             "You can complain to the [Italian data protection authority](https://www.garanteprivacy.it/) or the competent supervisory authority where you live, work or believe an infringement occurred. You do not have to contact us first."
           ]
         },
@@ -376,7 +376,7 @@
           "title": "Changes and contact",
           "paragraphs": [
             "If we add optional trackers, analytics or payment components, we will review their storage and update this policy before activation. Where prior consent is required, the component must remain inactive until a valid choice has been made, with a way to refuse and later withdraw consent.",
-            "For personal data and your rights, see our [privacy notice](/privacy/) or contact [privacy@infrar.io](mailto:privacy@infrar.io). Independent self-hosted operators are responsible for the cookies, configuration and notices of their own installation."
+            "For personal data and your rights, see our [privacy notice](/privacy/) or contact [privacy@marscal.io](mailto:privacy@marscal.io). Independent self-hosted operators are responsible for the cookies, configuration and notices of their own installation."
           ]
         }
       ]
@@ -432,7 +432,7 @@
               ],
               [
                 "Instructions and contact",
-                "The agreed service, the customer's authorised settings and verified written instructions sent to privacy@infrar.io"
+                "The agreed service, the customer's authorised settings and verified written instructions sent to privacy@marscal.io"
               ]
             ]
           }
@@ -491,7 +491,7 @@
           "id": "return",
           "title": "Return, deletion and recovery copies",
           "paragraphs": [
-            "At the end of the service, Qode will, at the customer's choice, return or delete customer personal data and delete existing copies unless applicable Union or Member State law requires retention. Requests can be made by an authorised administrator to [privacy@infrar.io](mailto:privacy@infrar.io). Qode will verify authority, agree the return format and timing, and confirm completion or explain a legal retention requirement.",
+            "At the end of the service, Qode will, at the customer's choice, return or delete customer personal data and delete existing copies unless applicable Union or Member State law requires retention. Requests can be made by an authorised administrator to [privacy@marscal.io](mailto:privacy@marscal.io). Qode will verify authority, agree the return format and timing, and confirm completion or explain a legal retention requirement.",
             "Backups and release recovery copies remain protected and outside normal processing while awaiting rotation or deletion. Routine backups on the current hosting configuration rotate after 14 days locally and expire after 90 days off-site. Customer-specific retention and any exceptional recovery copy must be identified and addressed in the deletion process. If a recovery copy is restored, the deletion instruction must be reapplied before ordinary processing resumes.",
             "Removal of a member or expiry of a paid plan is not itself an instruction to erase the organisation's booking history. The customer can issue a separate documented retention or deletion instruction."
           ]
@@ -551,7 +551,7 @@
           "title": "Changes and questions",
           "paragraphs": [
             "For customers with an agreed data processing agreement, intended subprocessor additions or replacements are notified to the designated administrative contact before use, with the objection process set out in that agreement. Updating this list alone does not replace the required notification.",
-            "Contact [privacy@infrar.io](mailto:privacy@infrar.io) for processing questions, a customer-specific provider list or information about applicable safeguards. Read our [privacy notice](/privacy/) for other recipients and processing roles."
+            "Contact [privacy@marscal.io](mailto:privacy@marscal.io) for processing questions, a customer-specific provider list or information about applicable safeguards. Read our [privacy notice](/privacy/) for other recipients and processing roles."
           ]
         }
       ]
@@ -570,7 +570,7 @@
           "items": [
             "In the browser, sign in and open [your settings](https://app.marscal.io/app/settings). Under **Delete account**, choose **Delete my account**.",
             "In the app, open **Settings** and choose **Delete account**.",
-            "If you cannot sign in, write to [privacy@infrar.io](mailto:privacy@infrar.io) from the address of your account."
+            "If you cannot sign in, write to [privacy@marscal.io](mailto:privacy@marscal.io) from the address of your account."
           ]
         },
         {

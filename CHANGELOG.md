@@ -6,6 +6,25 @@ contain breaking changes.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+### Changed
+
+- The repository is `byqode/marscal` on GitHub. Links to the old address still work. Images are at
+  `ghcr.io/byqode/marscal-app` from this version. Earlier ones stay at `ghcr.io/infrarhq/marscal-app`.
+- Marscal is presented as a product of Qode. Write to `hello@marscal.io` for help and security
+  reports, and to `privacy@marscal.io` for privacy requests.
+
+### Removed
+
+- The feedback button and its `INFRAR_FEEDBACK_*` and `LANDING_FEEDBACK` settings. A server that
+  still has them ignores them. `GET /api/auth/config` no longer has `feedback`.
+
+### Upgrading from 0.4.0
+
+There is no database change. Pull the image from `ghcr.io/byqode/marscal-app:0.5.0`: this version is
+not published at the old address. You can remove the `INFRAR_FEEDBACK_*` settings.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added
@@ -30,7 +49,7 @@ contain breaking changes.
 
 One database migration runs at the start. No setting has to change. Set
 `MARSCAL_ACCOUNT_REQUESTS_EMAIL` if a mailbox should get the requests to delete an account. See
-[Configuration](https://github.com/infrarhq/marscal/blob/v0.4.0/docs/configuration.md).
+[Configuration](https://github.com/byqode/marscal/blob/v0.4.0/docs/configuration.md).
 
 ## [0.3.0] - 2026-12-29
 
@@ -49,7 +68,7 @@ One database migration runs at the start. No setting has to change. Set
 
 One database migration runs at the start. No setting has to change. Without the keys of the
 publisher of the app, notifications on phones stay off. See
-[Configuration](https://github.com/infrarhq/marscal/blob/v0.3.0/docs/configuration.md#notifications-on-phones).
+[Configuration](https://github.com/byqode/marscal/blob/v0.3.0/docs/configuration.md#notifications-on-phones).
 
 ## [0.2.0] - 2026-12-29
 
@@ -84,8 +103,8 @@ publisher of the app, notifications on phones stay off. See
 ## [0.1.0] - 2026-12-28
 
 Marscal starts a new release series based on the code and migrations from
-version [0.6.0](https://github.com/infrarhq/marscal-archive/releases/tag/v0.6.0).
-The [archive](https://github.com/infrarhq/marscal-archive) holds the earlier history and tags.
+version [0.6.0](https://github.com/byqode/marscal-archive/releases/tag/v0.6.0).
+The [archive](https://github.com/byqode/marscal-archive) holds the earlier history and tags.
 
 ### Included
 
@@ -103,10 +122,11 @@ The [archive](https://github.com/infrarhq/marscal-archive) holds the earlier his
 
 Use a fresh checkout of this repository and the new image `ghcr.io/infrarhq/marscal-app:0.1.0`.
 Back up your installation first. Keep your database, configuration and keys. The migration
-history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/infrarhq/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
+history continues from 0.6.0. Follow the [upgrade instructions](https://github.com/byqode/marscal/blob/v0.1.0/docs/self-hosting.md#upgrade-and-rollback).
 
-[0.4.0]: https://github.com/infrarhq/marscal/releases/tag/v0.4.0
-[0.3.0]: https://github.com/infrarhq/marscal/releases/tag/v0.3.0
-[0.2.0]: https://github.com/infrarhq/marscal/releases/tag/v0.2.0
-[0.1.1]: https://github.com/infrarhq/marscal/releases/tag/v0.1.1
-[0.1.0]: https://github.com/infrarhq/marscal/releases/tag/v0.1.0
+[0.5.0]: https://github.com/byqode/marscal/releases/tag/v0.5.0
+[0.4.0]: https://github.com/byqode/marscal/releases/tag/v0.4.0
+[0.3.0]: https://github.com/byqode/marscal/releases/tag/v0.3.0
+[0.2.0]: https://github.com/byqode/marscal/releases/tag/v0.2.0
+[0.1.1]: https://github.com/byqode/marscal/releases/tag/v0.1.1
+[0.1.0]: https://github.com/byqode/marscal/releases/tag/v0.1.0

@@ -6,5 +6,5 @@ Treat people with respect, discuss the work and not the person, and accept that 
 see things differently. Harassment, insults and publishing someone's private information are
 not acceptable in issues, pull requests or any other project space.
 
-Report a problem to hello@infrar.io. Reports are handled in confidence. Maintainers may edit
+Report a problem to hello@marscal.io. Reports are handled in confidence. Maintainers may edit
 or remove contributions and exclude people who break these rules.

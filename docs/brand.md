@@ -1,8 +1,7 @@
 # Brand
 
-Marscal is an [Infrar](https://infrar.io) product and uses its design language. This page is
-the reference for colours, type and logo. The names and logos are not covered by the Apache
-License, see [NOTICE](../NOTICE).
+This page is the reference for the colours, type and logo of Marscal. The name and the logo are
+not covered by the Apache License, see [NOTICE](../NOTICE).
 
 ## Palette
 
@@ -34,11 +33,6 @@ info 100 `#EBE3FE`, 300 `#C9ACFE`, 500 ● `#9D67E9`, 700 `#6C39AC`, 900 `#3F196
 |---|---|
 | `infrared` | red/600 `#D42C50` → magenta/500 `#DE4688` |
 | `Infrablue` | azure/500 `#1183F3` → cyan/300 `#0BCEEE` |
-
-## Logo colours: reserved
-
-`Black/logo` `#1A1918`, `White/logo` `#FBFAF9`, and the `Red Gradient/logo`
-(`#EE4764` → `#D42C50` → `#B8143F`). Never use them outside the Infrar logo.
 
 ## Typography
 
@@ -81,7 +75,7 @@ The wordmarks are drawn artwork, not text: never retype them.
   wordmark. Use a light wordmark on dark backgrounds. The minimum symbol diameter
   is 16 px.
 - Artwork colours: Mars `#D04D36`, fault `#141313`, craters `#9A3427`, and `#8E2C20`
-  for the craters of the small symbol. They do not replace the Infrar UI palette.
+  for the craters of the small symbol. They do not replace the palette of the interface.
 - App branding uses the shared `Wordmark` component, including sign in, the
   application shell and public booking footers. The landing build copies the
   same assets for the English site and privacy page. Both use the

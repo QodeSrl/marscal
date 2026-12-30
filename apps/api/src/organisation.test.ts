@@ -13,45 +13,45 @@ import {
 
 describe("canonical public addresses", () => {
   it("distinguishes personal event pages and company profiles without aliases", () => {
-    expect(parsePublicPath("/infrar/ada", "")).toMatchObject({
+    expect(parsePublicPath("/acme/ada", "")).toMatchObject({
       kind: "user",
-      slug: "infrar",
+      slug: "acme",
       event: "ada",
     });
-    expect(parsePublicPath("/infrar/ada", "infrar")).toMatchObject({
+    expect(parsePublicPath("/acme/ada", "acme")).toMatchObject({
       kind: "user",
       slug: "ada",
       event: undefined,
     });
-    expect(parsePublicPath("/infrar/ada/intro", "infrar")).toMatchObject({
+    expect(parsePublicPath("/acme/ada/intro", "acme")).toMatchObject({
       kind: "user",
       slug: "ada",
       event: "intro",
     });
-    expect(parsePublicPath("/infrar/team/sales/demo", "infrar")).toMatchObject({
+    expect(parsePublicPath("/acme/team/sales/demo", "acme")).toMatchObject({
       kind: "team",
       slug: "sales",
       event: "demo",
     });
-    expect(parsePublicPath("/embed/infrar/forms/contact", "infrar")).toMatchObject({
+    expect(parsePublicPath("/embed/acme/forms/contact", "acme")).toMatchObject({
       kind: "form",
       slug: "contact",
       embedded: true,
     });
-    expect(parsePublicPath("/infrar/booking/abc_123", "infrar")).toMatchObject({
+    expect(parsePublicPath("/acme/booking/abc_123", "acme")).toMatchObject({
       kind: "booking",
       uid: "abc_123",
     });
     for (const path of [
       "/ada/intro",
       "/old/ada/intro",
-      "/infrar/ada/intro/extra",
-      "/infrar/api",
-      "/infrar/%2Fada",
-      "/infrar/%FF",
-      "/infrar//ada",
+      "/acme/ada/intro/extra",
+      "/acme/api",
+      "/acme/%2Fada",
+      "/acme/%FF",
+      "/acme//ada",
     ])
-      expect(parsePublicPath(path, "infrar"), path).toBeNull();
+      expect(parsePublicPath(path, "acme"), path).toBeNull();
   });
 });
 
@@ -119,7 +119,7 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
   });
 
   it("checks permissions, reserved addresses and stale revisions without modifying billing", async () => {
-    const profile = { name: "Example", slug: "infrar", revision };
+    const profile = { name: "Example", slug: "acme", revision };
     expect((await member("PUT", "/api/organisation", profile)).status).toBe(403);
     const key = (await admin("POST", "/api/api-keys", { name: "organisation-test" })).body.key;
     expect((await client(h, key)("PUT", "/api/organisation", profile)).status).toBe(403);
@@ -155,19 +155,17 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
       ...settings,
       organizationName: "Example",
     });
-    expect((await admin("GET", "/api/me")).body.organisationSlug).toBe("infrar");
+    expect((await admin("GET", "/api/me")).body.organisationSlug).toBe("acme");
     const config = (await publicClient("GET", "/api/auth/config")).body;
-    expect(config.organisationSlug).toBe("infrar");
+    expect(config.organisationSlug).toBe("acme");
     expect(config).not.toHaveProperty("vatId");
   });
 
   it("uses the canonical namespace everywhere and removes old pages without redirects", async () => {
-    expect((await admin("GET", "/api/event-types")).body[0].bookingPath).toBe(
-      "/infrar/owner/intro",
-    );
+    expect((await admin("GET", "/api/event-types")).body[0].bookingPath).toBe("/acme/owner/intro");
     expect(
       (await publicClient("GET", "/api/public/users/owner")).body.eventTypes[0].bookingPath,
-    ).toBe("/infrar/owner/intro");
+    ).toBe("/acme/owner/intro");
     const team = (await admin("POST", "/api/teams", { name: "Sales", slug: "sales" })).body;
     const ownerId = (await admin("GET", "/api/me")).body.id;
     const teamEvent = await admin("POST", "/api/event-types", {
@@ -179,7 +177,7 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
       hosts: [{ userId: ownerId, role: "fixed" }],
     });
     expect(teamEvent.status).toBe(201);
-    expect(teamEvent.body.bookingPath).toBe("/infrar/team/sales/demo");
+    expect(teamEvent.body.bookingPath).toBe("/acme/team/sales/demo");
     const form = await admin("POST", "/api/routing-forms", {
       slug: "contact",
       name: "Contact",
@@ -190,13 +188,13 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
     expect(form.status).toBe(201);
     expect(
       (await publicClient("POST", "/api/public/forms/contact", { responses: {} })).body.url,
-    ).toBe("/infrar/owner/intro");
+    ).toBe("/acme/owner/intro");
     for (const path of [
-      "/infrar/owner",
-      "/infrar/owner/intro",
-      "/infrar/team/sales/demo",
-      "/embed/infrar/owner/intro",
-      "/infrar/forms/contact",
+      "/acme/owner",
+      "/acme/owner/intro",
+      "/acme/team/sales/demo",
+      "/embed/acme/owner/intro",
+      "/acme/forms/contact",
     ])
       expect((await publicClient("GET", path)).status, path).toBe(200);
     for (const path of [
@@ -209,7 +207,7 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
     for (const [path, status] of [
       ["/login", 200],
       ["/app/bookings", 200],
-      ["/infrar/owner/intro", 200],
+      ["/acme/owner/intro", 200],
       ["/owner/intro", 404],
     ] as const) {
       const head = await h.app.inject({ method: "HEAD", url: path });
@@ -237,14 +235,14 @@ describe.skipIf(!dbUp)("organisation profile and booking URL lifecycle", () => {
     await h.drain();
     const mail = h.mailer.sent.map((m) => m.html + m.text).join("\n");
     expect(mail).toContain(`/example/booking/${uid}?token=`);
-    expect(mail).not.toContain(`/infrar/booking/${uid}`);
+    expect(mail).not.toContain(`/acme/booking/${uid}`);
     const manage = await publicClient("GET", `/api/public/bookings/${uid}?token=${token}`);
     expect(manage.body).toMatchObject({
       ownerPath: "/example/owner",
       bookingPath: "/example/owner/intro",
     });
     expect((await publicClient("GET", `/example/booking/${uid}?token=${token}`)).status).toBe(200);
-    expect((await publicClient("GET", "/infrar/owner/intro")).status).toBe(404);
+    expect((await publicClient("GET", "/acme/owner/intro")).status).toBe(404);
     expect((await h.db.query("SELECT count(*)::int AS n FROM bookings")).rows[0]?.n).toBe(1);
     await h.db.query("UPDATE cloud_settings SET trial_ends_at = now() - interval '1 second'");
     expect((await publicClient("GET", "/api/auth/config")).body.organisationSlug).toBe("example");

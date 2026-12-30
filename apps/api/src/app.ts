@@ -35,13 +35,6 @@ import { requireCloudTeam } from "./cloud.js";
 import type { Config } from "./config.js";
 import type { Db } from "./db/pool.js";
 import { checkDeployment, SharedDatabase } from "./db/shared.js";
-import {
-  createFeedbackLogs,
-  FEEDBACK_PATH,
-  feedbackRoutes,
-  registerFeedbackLogs,
-  withFeedbackLogger,
-} from "./feedback/routes.js";
 import { registerHandlers } from "./jobs/handlers.js";
 import { JobWorker } from "./jobs/queue.js";
 import { forbidden, HttpError, PG, pgCode } from "./lib/errors.js";
@@ -132,11 +125,9 @@ export interface BuildOptions {
 
 export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
   if (opts.config.cloud?.shared) await checkDeployment(opts.db, true);
-  // Infrar's Feedback module keeps what this service logs for a report session (see feedback/).
-  const feedbackLogs = createFeedbackLogs(opts.config);
   const hops = opts.config.trustedProxies;
   const app = Fastify({
-    logger: withFeedbackLogger(opts.logger ?? true, feedbackLogs),
+    logger: opts.logger ?? true,
     trustProxy: typeof hops === "number" ? (_address, hop) => hop < hops : hops,
     bodyLimit: 1024 * 1024,
     ajv: { customOptions: { removeAdditional: false } },
@@ -144,8 +135,6 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
   const { config } = opts;
   const shared = config.cloud?.shared ? new SharedDatabase(opts.db) : undefined;
   const db = shared ?? opts.db;
-  // First, so every request of a report session is kept, whatever answers it.
-  registerFeedbackLogs(app, feedbackLogs);
   const box = new SecretBox(config.encryptionKey);
   const metrics = new Metrics(opts.defaultMetrics ?? false);
   const mailer =
@@ -196,16 +185,13 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
   // that take one, so cross-site forms cannot drive authenticated writes (no text/plain CSRF vector).
   app.removeContentTypeParser("text/plain");
   await app.register(cookie, { secret: config.cookieSecret });
-  // Only the unauthenticated public API and the feedback relay (reports from the marketing site,
-  // always anonymous there) are callable cross-origin, without cookies.
+  // Only the unauthenticated public API is callable cross-origin, without cookies.
   await app.register(cors, {
     delegator: (req, cb) => {
       const origin = req.headers.origin;
       const path = req.url?.split("?")[0] ?? "";
       const allowed =
-        !!origin &&
-        (path.startsWith("/api/public/") || path === FEEDBACK_PATH) &&
-        config.corsOrigins.includes(origin);
+        !!origin && path.startsWith("/api/public/") && config.corsOrigins.includes(origin);
       cb(
         null,
         allowed
@@ -320,7 +306,6 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
     "/api/me/recovery-codes",
     "/api/me/security/",
     "/api/me/deletion",
-    FEEDBACK_PATH,
   ];
   app.addHook("preHandler", async (req) => {
     if (config.cloud && req.user && !(await identityAdmitted(db, config, req.user.email)))
@@ -428,7 +413,6 @@ export async function buildApp(opts: BuildOptions): Promise<TypedApp> {
     const { stripeRoutes } = await import("./billing/routes.js");
     await stripeRoutes(app, deps, opts.stripeClient);
   }
-  await feedbackRoutes(app, config, feedbackLogs);
 
   // Single-container mode: serve the built web app and fall back to index.html.
   if (config.webDist && existsSync(join(config.webDist, "index.html"))) {

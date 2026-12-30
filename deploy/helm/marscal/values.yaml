@@ -49,9 +49,6 @@ secrets:
   GOOGLE_CLIENT_SECRET: ""
   MICROSOFT_CLIENT_ID: ""
   MICROSOFT_CLIENT_SECRET: ""
-  # Infrar's Feedback module (namespace secret). Unset: the Feedback form says
-  # feedback is not set up. Set INFRAR_FEEDBACK_API_URL in `config` if needed.
-  INFRAR_FEEDBACK_SECRET_KEY: ""
 
 # Background jobs (emails, calendar sync, webhooks, reminders). Jobs are
 # claimed with SKIP LOCKED, so running the worker in every replica is safe.

@@ -7,7 +7,7 @@
  */
 
 :root {
-  /* Infrar palette */
+  /* Palette */
   --red-50: #fff4f4;
   --red-100: #ffe6e7;
   --red-300: #ffacb1;
@@ -147,34 +147,6 @@
     --shadow-lg: 0 1px 2px rgba(0, 0, 0, 0.5), 0 28px 64px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
-}
-
-/*
- * Infrar's Feedback widget (home page) renders in its own shadow root and reads
- * only these tokens, so it follows the light and dark tokens above. Primary
- * actions stay dark ink; red marks focus and the hover of the choices.
- */
-infrar-feedback {
-  --infrar-feedback-font-family: var(--font);
-  --infrar-feedback-mono-font-family: var(--mono);
-  --infrar-feedback-accent: var(--primary);
-  --infrar-feedback-accent-text: var(--on-primary);
-  --infrar-feedback-accent-soft: var(--accent-soft);
-  --infrar-feedback-focus-ring: var(--focus);
-  --infrar-feedback-background: var(--surface);
-  --infrar-feedback-surface: var(--surface-2);
-  --infrar-feedback-text: var(--text);
-  --infrar-feedback-text-muted: var(--muted);
-  --infrar-feedback-border: var(--border);
-  --infrar-feedback-border-strong: var(--border-strong);
-  --infrar-feedback-danger: var(--danger);
-  --infrar-feedback-danger-background: color-mix(in srgb, var(--danger) 10%, transparent);
-  --infrar-feedback-success: var(--success);
-  --infrar-feedback-shadow: var(--shadow-lg);
-  --infrar-feedback-radius: var(--radius-lg);
-  --infrar-feedback-radius-small: var(--radius-sm);
-  --infrar-feedback-trigger-background: var(--surface);
-  --infrar-feedback-trigger-text: var(--text);
 }
 
 /* ── Base ─────────────────────────────────────────────────────────────── */

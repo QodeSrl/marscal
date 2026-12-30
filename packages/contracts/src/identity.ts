@@ -78,8 +78,6 @@ export const AuthConfig = T.Object({
   emailLogin: T.Boolean(),
   instanceName: T.String(),
   calendarProviders: T.Object({ google: T.Boolean(), microsoft: T.Boolean() }),
-  /** Whether this server can forward feedback; false hides the button. */
-  feedback: T.Boolean(),
   /** Where to get this instance's source code; null hides the link. */
   sourceUrl: Nullable(T.String()),
   /** Whether the app for iOS and Android can sign in. Older servers do not send it. */
@@ -104,7 +102,7 @@ export const SessionStatus = T.Object({
 export type SessionStatus = Static<typeof SessionStatus>;
 
 /** Version of the managed service documents, as published in apps/landing/src/legal.json. */
-export const LEGAL_VERSION = "2026-12-30T12:00";
+export const LEGAL_VERSION = "2026-12-30T13:00";
 
 // ── Email sign in and two-factor ────────────────────────────────────────────
 

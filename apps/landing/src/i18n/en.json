@@ -15,7 +15,7 @@
     "signIn": "Sign in"
   },
   "hero": {
-    "eyebrow": "Open source · Built in Europe by Infrar",
+    "eyebrow": "Open source · Built in Europe by Qode",
     "title": "Team scheduling. Fully open.",
     "subtitle": "Booking pages, round robin and calendar sync, with SSO included. Free to self-host, or use the EU-hosted cloud.",
     "primary": "Start free",
@@ -24,7 +24,7 @@
   },
   "mock": {
     "url": "marscal.io/team/sales/demo",
-    "owner": "Infrar Sales",
+    "owner": "Acme Sales",
     "title": "Product demo",
     "duration": "30 min",
     "location": "Video call",
@@ -237,15 +237,15 @@
       },
       {
         "q": "Who builds Marscal?",
-        "a": "Infrar, a European software brand operated by QODE S.R.L. Marscal started as the scheduler we wanted for ourselves."
+        "a": "Qode, a software company in Italy. Marscal started as the scheduler we wanted for ourselves."
       }
     ]
   },
   "footer": {
-    "tagline": "Open source scheduling by Infrar.",
+    "tagline": "Open source scheduling by Qode.",
     "product": "Product",
     "company": "Company",
-    "infrar": "Infrar",
+    "maker": "Qode",
     "privacy": "Privacy",
     "license": "Apache-2.0 license",
     "source": "Source code",

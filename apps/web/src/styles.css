@@ -1,5 +1,5 @@
 /*
- * marscal design system, built on the Infrar brand palette (Figma "Logo Kit")
+ * marscal design system, built on the palette in docs/brand.md
  * and the approved redesign (Figma page 01.07.01, foundations 1710:4948,
  * 1710:61351, 1710:61818). Paper, ink and one ember: warm neutrals carry the
  * interface, dark ink carries the action, red marks where you are.
@@ -9,7 +9,7 @@
  * docs/design-system.md.
  */
 
-/* ── 1. Palette (Infrar primitives, never used directly in components) ───── */
+/* ── 1. Palette (primitives, never used directly in components) ───── */
 :root {
   --red-50: #fff4f4;
   --red-100: #ffe6e7;
@@ -436,35 +436,6 @@
   --glyph-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141313' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   --glyph-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141313' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
   color-scheme: dark;
-}
-
-/*
- * Infrar's Feedback widget renders in its own shadow root and reads only these
- * tokens, so it follows the light and dark themes above. Primary actions stay
- * dark ink; the red accent marks focus and the hover of the choices.
- */
-infrar-feedback {
-  --infrar-feedback-font-family: var(--font);
-  --infrar-feedback-mono-font-family: var(--mono);
-  --infrar-feedback-accent: var(--primary);
-  --infrar-feedback-accent-text: var(--on-primary);
-  --infrar-feedback-accent-soft: var(--accent-soft);
-  --infrar-feedback-focus-ring: var(--focus);
-  --infrar-feedback-background: var(--surface-raised);
-  --infrar-feedback-surface: var(--surface-2);
-  --infrar-feedback-text: var(--text);
-  --infrar-feedback-text-muted: var(--muted);
-  --infrar-feedback-border: var(--border);
-  --infrar-feedback-border-strong: var(--border-strong);
-  --infrar-feedback-danger: var(--danger);
-  --infrar-feedback-danger-background: var(--danger-soft);
-  --infrar-feedback-success: var(--success);
-  --infrar-feedback-overlay: var(--overlay);
-  --infrar-feedback-shadow: var(--shadow-lg);
-  --infrar-feedback-radius: var(--radius-overlay);
-  --infrar-feedback-radius-small: var(--radius-control);
-  --infrar-feedback-trigger-background: var(--surface-raised);
-  --infrar-feedback-trigger-text: var(--text);
 }
 
 /* ── 5. Base ───────────────────────────────────────────────────────────── */

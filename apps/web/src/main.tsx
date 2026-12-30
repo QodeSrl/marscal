@@ -3,7 +3,6 @@ import "./styles.css";
 import { type ComponentType, lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
-import { FeedbackWidget } from "./components/FeedbackWidget";
 import { ConfirmProvider, ToastProvider } from "./components/ui";
 import { cleanReviewPreferences } from "./lib/review-preferences";
 import { LoginPage } from "./pages/Login";
@@ -77,7 +76,6 @@ createRoot(document.getElementById("root") as HTMLElement).render(
       <ToastProvider>
         <ConfirmProvider>
           <SessionProvider>
-            <FeedbackWidget />
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/" element={<Home />} />

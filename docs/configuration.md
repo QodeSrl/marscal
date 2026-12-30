@@ -100,19 +100,6 @@ guest.
 
 Encode a file with `base64 < file | tr -d '\n'`.
 
-## Feedback widget
-
-The feedback button appears only if a key is set, and sends reports to Infrar. Without a key
-there is no button and nothing leaves the installation.
-
-| Variable | Meaning |
-|---|---|
-| `INFRAR_FEEDBACK_SECRET_KEY` | Key of the Infrar namespace that receives reports |
-| `LANDING_FEEDBACK` | `true` when building the website adds the button there too; off by default |
-| `INFRAR_FEEDBACK_API_URL` | Infrar address |
-| `INFRAR_FEEDBACK_SERVICE_NAME`, `INFRAR_FEEDBACK_LOG_SERVICES` | Name of this service and others whose logs a report may include |
-| `INFRAR_FEEDBACK_LOG_MAX_LINES`, `INFRAR_FEEDBACK_LOG_MAX_BYTES`, `INFRAR_FEEDBACK_LOG_RETENTION_SECONDS` | Limits on those logs |
-
 ## Offering Marscal as a service
 
 A normal installation does not need these. `MARSCAL_DEPLOYMENT` is `self_hosted` by default

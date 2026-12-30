@@ -221,21 +221,21 @@ describe.skipIf(!dbUp)("marscal features", () => {
         eventTypeId: e.id,
         start: at("09:00", plusDays(2)),
         attendee: guest(),
-        responses: { company: "Infrar", size: "500" },
+        responses: { company: "Acme", size: "500" },
       });
       expect(wrongOption.status).toBe(400);
       const ok = await anon("POST", "/api/public/bookings", {
         eventTypeId: e.id,
         start: at("09:00", plusDays(2)),
         attendee: guest(),
-        responses: { company: "Infrar", size: "1-10", junk: "dropped" },
+        responses: { company: "Acme", size: "1-10", junk: "dropped" },
       });
       expect(ok.status).toBe(201);
       const booking = (await host("GET", `/api/bookings/${ok.body.uid}`)).body;
-      expect(booking.attendees[0].responses).toEqual({ company: "Infrar", size: "1-10" });
+      expect(booking.attendees[0].responses).toEqual({ company: "Acme", size: "1-10" });
       await h.drain();
       expect(h.mailer.sent.findLast((m) => m.to === "ada@example.com")?.text).toContain(
-        "Company: Infrar",
+        "Company: Acme",
       );
     });
 
@@ -854,13 +854,13 @@ describe.skipIf(!dbUp)("marscal features", () => {
 
     it("shows instance settings on public pages", async () => {
       await admin("PUT", "/api/admin/settings", {
-        organizationName: "Infrar",
-        bookingFooter: "Privacy: infrar.io/privacy",
+        organizationName: "Acme",
+        bookingFooter: "Privacy: acme.example/privacy",
       });
       const page = await anon("GET", "/api/public/users/ada");
       expect(page.body).toMatchObject({
-        organizationName: "Infrar",
-        bookingFooter: "Privacy: infrar.io/privacy",
+        organizationName: "Acme",
+        bookingFooter: "Privacy: acme.example/privacy",
       });
     });
 

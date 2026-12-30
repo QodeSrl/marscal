@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Write to hello@infrar.io with "Security" in the subject. Please do not open a public issue.
+Write to hello@marscal.io with "Security" in the subject. Please do not open a public issue.
 Include the version or commit, the steps to reproduce and the impact you see.
 
 We aim to answer within three working days. We will keep you informed, agree on a disclosure

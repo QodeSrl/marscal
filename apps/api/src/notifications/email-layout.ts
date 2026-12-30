@@ -20,7 +20,7 @@ const esc = (s: string) =>
 
 /*
  * Email design tokens. Email clients do not support CSS custom properties, so
- * the Infrar palette values are spelled out here, named after their role.
+ * the palette values are spelled out here, named after their role.
  */
 const C = {
   backdrop: "#F3F2F1", // neutral/100
