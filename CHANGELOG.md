@@ -21,6 +21,11 @@ contain breaking changes.
 - The app offers notifications only when the server has the keys to send them.
 - The privacy notice covers the app and requests to delete an account.
 
+### Fixed
+
+- Guests see every length they can choose on the booking page. With four or more the list scrolled
+  sideways under its own scrollbar.
+
 ### Upgrading from 0.3.0
 
 One database migration runs at the start. No setting has to change. Set
